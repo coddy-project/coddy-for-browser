@@ -1,6 +1,6 @@
 // The side panel: the web UI of the Coddy server the extension is connected
 // to, in a frame, under a strip of the extension's own - the tab you look at
-// with Share and Take back, and the settings. Opened on a tab a chat of the
+// with its sharing toggle, and the settings. Opened on a tab a chat of the
 // server holds, the web UI shows that chat, its turn live; the chat's name in
 // the strip opens it again later, and so does coming to the tab when the
 // setting asks for it. The connection and Disconnect
@@ -28,6 +28,8 @@ let lastTab;
 function tabbar(s) {
   const bar = $("tabbar");
   const c = s.current;
+  const toggle = $("share");
+  toggle.hidden = !c;
   bar.replaceChildren();
   if (!c) {
     bar.append(el("span", { class: "muted" }, "Coddy works with ordinary web pages only."));
@@ -41,17 +43,15 @@ function tabbar(s) {
   } else if (c.owner) note = el("small", { class: "muted" }, `in "${c.chat}"`);
   else note = el("small", { class: "muted" }, "taken when you send");
   const shared = c.owner !== null;
-  const toggle = el("button", { type: "button", class: "link" }, shared ? "Take back" : "Share");
-  toggle.title = shared ? "Take this tab out of Coddy's tab groups" : "Put this tab in the Coddy tab group, where any chat may use it";
+  toggle.setAttribute("aria-pressed", String(shared));
+  toggle.title = shared
+    ? "Coddy can see this tab. Click to stop sharing it."
+    : "Coddy cannot see this tab. Click to share it with all chats.";
   toggle.onclick = () =>
     request({ type: shared ? "unshare" : "shareCurrent", tabId: c.id })
       .then(refresh)
       .catch(showError);
-  bar.append(
-    el("span", { class: "tab-title", title: c.url }, c.title || new URL(c.url).host),
-    note,
-    toggle,
-  );
+  bar.append(el("span", { class: "tab-title", title: c.url }, c.title || new URL(c.url).host), note);
 }
 
 // load puts the web UI in the frame, signed in with a fresh ticket.

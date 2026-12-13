@@ -1,12 +1,13 @@
 :root {
   color-scheme: light dark;
-  --bg: #f7f7fa;
+  --bg: #f8f8fa;
   --surface: #ffffff;
   --border: #dedde6;
-  --text: #17171c;
-  --muted: #62616d;
+  --text: #18181b;
+  --muted: #52525b;
   --accent: #7c3aed;
-  --danger: #c62828;
+  --on-accent: #fff;
+  --danger: #b91c1c;
   --ok: #15803d;
   --wait: #b45309;
   --radius: 10px;
@@ -14,15 +15,16 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #101014;
-    --surface: #1a1a20;
-    --border: #2d2c36;
-    --text: #f2f1f7;
-    --muted: #a3a1b2;
-    --accent: #a78bfa;
-    --danger: #f87171;
-    --ok: #4ade80;
-    --wait: #fbbf24;
+    --bg: #09091c;
+    --surface: #15152c;
+    --border: #343451;
+    --text: #faf9ff;
+    --muted: #bbbcd6;
+    --accent: #ffba83;
+    --on-accent: #21142c;
+    --danger: #ff879c;
+    --ok: #72dfbd;
+    --wait: #ffdaaa;
   }
 }
 * {
@@ -206,6 +208,7 @@ button.switch:focus-visible {
   transition: transform 0.18s cubic-bezier(0.3, 0.7, 0.4, 1);
 }
 button.switch[aria-checked="true"] .switch-thumb {
+  background: var(--on-accent);
   transform: translateX(16px);
 }
 .add-site {
@@ -269,6 +272,10 @@ select {
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text);
+}
+input::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 select {
   justify-self: start;
@@ -392,6 +399,17 @@ button.icon svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+#share {
+  color: var(--muted);
+}
+#share[aria-pressed="true"] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+#share[aria-pressed="true"] .unlocked,
+#share[aria-pressed="false"] .locked {
+  display: none;
+}
 .tabbar {
   flex: 1;
   min-width: 0;
@@ -407,9 +425,8 @@ button.icon svg {
   min-width: 0;
   font-weight: 500;
 }
-/* Beside a note, the title takes only the room the note and Share leave it, and
-   the note gives way only once the title has none, so that neither pushes Share
-   out of the strip. */
+/* Beside a note, the title takes only the room the note leaves it, and
+   the note gives way only once the title has none, so both icon buttons stay in the strip. */
 .tab-title:has(+ small) {
   flex: 1 1 0;
   max-width: max-content;
