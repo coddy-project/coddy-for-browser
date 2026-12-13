@@ -19,15 +19,17 @@ Recommended order:
 3. `amo/media/android-approval.png`;
 4. `amo/media/android-working.png`.
 
-The Android images retain their original 540 x 1200 portrait size. Their portrait format preserves the mobile interface instead of stretching it into a desktop aspect ratio. AMO's live upload form accepts PNG and JPG up to 2400 x 1800; the documentation's 1280 x 800 guidance describes the display size. `amo/media/android-overview.png` is an optional 1280 x 800 arrangement of the three mobile captures, without overlaid text.
+The Firefox for Android screenshots come from an Android emulator and retain their original 540 x 1200 portrait size. Their portrait format preserves the mobile interface instead of stretching it into a desktop aspect ratio. AMO's live upload form accepts PNG and JPG up to 2400 x 1800; the documentation's 1280 x 800 guidance describes the display size. `amo/media/android-overview.png` is an optional 1280 x 800 arrangement of the three mobile captures, without overlaid text.
 
 AMO has one screenshot set with localized captions. English and Russian captions, source files and composition notes are in [captions.json](captions.json). No Chrome screenshots belong in this gallery.
 
 ## Sources and privacy
 
-The desktop captures in `docs/screenshots/` show extension 0.1.9 in Chromium and Firefox. A local Coddy server used a scripted model to answer a question about the public GitHub release page. A test server sent the remote chat request. The settings page shows a blank key field, a loopback address and a generic browser name.
+The desktop captures in `docs/screenshots/` show extension 0.1.9 in Chromium and Firefox. A local Coddy server used a scripted model to answer the question "Where can I use Coddy?" with the coddy.dev home page open. A test server sent the remote chat request. The settings page shows a blank key field, a loopback address and a generic browser name.
 
-Capture the browser at 2560 x 1600 with a device pixel ratio of 1 and both browser and extension zoom at 100%. Leave about 620 pixels for the panel. The README uses the full browser captures and the 2560 x 1513 settings page. The gallery script halves the browser captures to 1280 x 800. For settings, it crops the first three cards before scaling the image. The permission overview shows two 620-pixel panel captures at 510 pixels each. See `captions.json` for the source of each image.
+Keep the device pixel ratio at 1 and both browser and extension zoom at 100%. For the English and Russian READMEs, capture the browser at 1920 x 1080 with about 480 pixels for the panel. Capture the full settings page at 1920 pixels wide.
+
+For the store galleries, use a separate 2560 x 1600 window with about 620 pixels for the panel. The gallery script halves these browser captures to 1280 x 800. For settings, it crops the first three cards before scaling the image. The permission overview shows two 620-pixel panel captures at 510 pixels each. See `captions.json` for the source of each image.
 
 ## Rebuild
 

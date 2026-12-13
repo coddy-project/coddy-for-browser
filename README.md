@@ -25,8 +25,8 @@
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chrome-panel-dark-2560.png">
-  <img src="docs/screenshots/chrome-panel-light-2560.png" alt="Chrome with the Coddy tab group, the extension in the toolbar and a chat of Coddy in the side panel that answers about the GitHub page next to it">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chrome-panel-dark-1920.png">
+  <img src="docs/screenshots/chrome-panel-light-1920.png" alt="The coddy.dev home page in Chrome with a side panel answering where you can use Coddy">
 </picture>
 
 A browser extension that lets your own Coddy agent work in the browser you use every day. Chat with Coddy in the side
@@ -164,7 +164,7 @@ The toolbar button opens the web UI in a window of its own, placed at the right 
 
 The toolbar button opens the web UI in Firefox's sidebar.
 
-![Firefox with the Coddy tab group and a chat of Coddy in the sidebar](docs/screenshots/firefox-sidebar-dark-2560.png)
+![The coddy.dev home page in Firefox with a Coddy chat in the sidebar](docs/screenshots/firefox-sidebar-dark-1920.png)
 
 ### Firefox for Android
 
@@ -203,8 +203,8 @@ local server, the address of its web UI), the key and a name for this browser, s
 selects one.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-dark-2560.png">
-  <img src="docs/screenshots/settings-light-2560.png" alt="The settings page of the extension, connected to Coddy">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-dark-1920.png">
+  <img src="docs/screenshots/settings-light-1920.png" alt="The settings page of the extension, connected to Coddy">
 </picture>
 
 The settings page shows the connection in its corner: green while connected, amber while it connects or retries,
@@ -215,9 +215,9 @@ Coddy and closes the connection.
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/screenshots/phone-approval-dark-540.png" alt="Firefox for Android: the web UI in a tab asks whether Coddy may use github.com"></td>
-    <td width="33%"><img src="docs/screenshots/phone-chat-dark-540.png" alt="Firefox for Android: Coddy's answer about the latest release on the GitHub page"></td>
-    <td width="33%"><img src="docs/screenshots/phone-working-dark-540.png" alt="Firefox for Android: the GitHub page in front, glowing, with the Stop button while Coddy takes a screenshot"></td>
+    <td width="33%"><img src="docs/screenshots/phone-approval-dark-540.png" alt="Firefox for Android: Coddy asks for permission to open coddy.dev"></td>
+    <td width="33%"><img src="docs/screenshots/phone-chat-dark-540.png" alt="Firefox for Android: the chat shows the question &quot;Where can I use Coddy?&quot; while Coddy reads the page"></td>
+    <td width="33%"><img src="docs/screenshots/phone-working-dark-540.png" alt="Firefox for Android: the coddy.dev tab glows and shows a Stop button while Coddy works"></td>
   </tr>
 </table>
 
@@ -334,8 +334,8 @@ the page in Firefox), and attaches screenshots when its model reads images. Whil
 and shows a Stop button, and the chat's group title starts with an hourglass.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/working-tab-dark-2560.png">
-  <img src="docs/screenshots/working-tab-light-2560.png" alt="A tab Coddy works in: the page glows, the Stop button sits at its bottom and the group title starts with an hourglass">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/working-tab-dark-1920.png">
+  <img src="docs/screenshots/working-tab-light-1920.png" alt="A tab Coddy works in: the page glows, the Stop button sits at its bottom and the group title starts with an hourglass">
 </picture>
 
 ### Questions before Coddy acts
@@ -351,13 +351,13 @@ decides.
     <td width="53%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/site-approval-dark-620.png">
-        <img src="docs/screenshots/site-approval-light-620.png" alt="The side panel asks whether Coddy may use github.com for this chat">
+        <img src="docs/screenshots/site-approval-light-620.png" alt="The side panel asks whether Coddy may use coddy.dev for this chat">
       </picture>
     </td>
     <td width="47%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chrome-site-access-dark-448.png">
-        <img src="docs/screenshots/chrome-site-access-light-448.png" alt="Chrome's own prompt that follows: Coddy for Browser asks to read and change data on github.com">
+        <img src="docs/screenshots/chrome-site-access-light-448.png" alt="Chrome's own prompt that follows: Coddy for Browser asks to read and change data on coddy.dev">
       </picture>
     </td>
   </tr>

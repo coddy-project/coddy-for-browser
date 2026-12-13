@@ -25,8 +25,8 @@
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chrome-panel-dark-2560.png">
-  <img src="docs/screenshots/chrome-panel-light-2560.png" alt="Chrome с группой вкладок Coddy, расширением на панели инструментов и чатом Coddy в боковой панели, который отвечает про страницу GitHub рядом">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chrome-panel-dark-1920.png">
+  <img src="docs/screenshots/chrome-panel-light-1920.png" alt="Главная страница coddy.dev в Chrome. В боковой панели Coddy отвечает на вопрос, где им можно пользоваться">
 </picture>
 
 Расширение, через которое ваш собственный агент Coddy работает в браузере, которым вы пользуетесь каждый день. С Coddy
@@ -172,7 +172,7 @@ GitHub, - тот же пакет, что и в релизе (чтобы скач
 
 Кнопка расширения на панели открывает веб-интерфейс в боковой панели Firefox.
 
-![Firefox с группой вкладок Coddy и чатом Coddy в сайдбаре](docs/screenshots/firefox-sidebar-dark-2560.png)
+![Главная страница coddy.dev в Firefox и чат Coddy в сайдбаре](docs/screenshots/firefox-sidebar-dark-1920.png)
 
 ### Firefox для Android
 
@@ -210,8 +210,8 @@ npm run build
 различает браузеры, когда к одному серверу подключено несколько, и чат выбирает среди них.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-dark-2560.png">
-  <img src="docs/screenshots/settings-light-2560.png" alt="Страница настроек расширения, подключённого к Coddy">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-dark-1920.png">
+  <img src="docs/screenshots/settings-light-1920.png" alt="Страница настроек расширения, подключённого к Coddy">
 </picture>
 
 В углу страницы настроек видно состояние подключения. Зелёная точка значит, что расширение подключено, жёлтая - что
@@ -222,9 +222,9 @@ npm run build
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/screenshots/phone-approval-dark-540.png" alt="Firefox для Android, веб-интерфейс во вкладке спрашивает, можно ли Coddy работать на github.com"></td>
-    <td width="33%"><img src="docs/screenshots/phone-chat-dark-540.png" alt="Firefox для Android, ответ Coddy о последнем релизе на странице GitHub"></td>
-    <td width="33%"><img src="docs/screenshots/phone-working-dark-540.png" alt="Firefox для Android, страница GitHub на переднем плане с подсветкой и кнопкой Stop, пока Coddy делает скриншот"></td>
+    <td width="33%"><img src="docs/screenshots/phone-approval-dark-540.png" alt="Firefox для Android, Coddy просит разрешения открыть coddy.dev"></td>
+    <td width="33%"><img src="docs/screenshots/phone-chat-dark-540.png" alt="Firefox для Android, в чате виден вопрос о том, где можно пользоваться Coddy, пока агент работает со страницей"></td>
+    <td width="33%"><img src="docs/screenshots/phone-working-dark-540.png" alt="Firefox для Android, пока Coddy работает, вкладка coddy.dev подсвечивается и на ней видна кнопка Stop"></td>
   </tr>
 </table>
 
@@ -346,8 +346,8 @@ Coddy появляются в чате, а сам чат - обычная сес
 подсвечена и показывает кнопку Stop, а название группы чата начинается с песочных часов.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/working-tab-dark-2560.png">
-  <img src="docs/screenshots/working-tab-light-2560.png" alt="Вкладка, в которой работает Coddy, страница подсвечена, внизу кнопка Stop, а название группы начинается с песочных часов">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/working-tab-dark-1920.png">
+  <img src="docs/screenshots/working-tab-light-1920.png" alt="Вкладка, в которой работает Coddy, страница подсвечена, внизу кнопка Stop, а название группы начинается с песочных часов">
 </picture>
 
 ### Вопросы перед действиями Coddy
@@ -363,13 +363,13 @@ Chrome и Яндекс Браузере первое разрешение сай
     <td width="53%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/site-approval-dark-620.png">
-        <img src="docs/screenshots/site-approval-light-620.png" alt="Боковая панель спрашивает, можно ли Coddy работать на github.com в этом чате">
+        <img src="docs/screenshots/site-approval-light-620.png" alt="Боковая панель спрашивает, можно ли Coddy работать на coddy.dev в этом чате">
       </picture>
     </td>
     <td width="47%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chrome-site-access-dark-448.png">
-        <img src="docs/screenshots/chrome-site-access-light-448.png" alt="Следом собственный запрос Chrome, Coddy for Browser просит доступ к данным на github.com">
+        <img src="docs/screenshots/chrome-site-access-light-448.png" alt="Следом собственный запрос Chrome, Coddy for Browser просит доступ к данным на coddy.dev">
       </picture>
     </td>
   </tr>
