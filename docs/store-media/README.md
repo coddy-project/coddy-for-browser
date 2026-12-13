@@ -25,9 +25,9 @@ AMO has one screenshot set with localized captions. English and Russian captions
 
 ## Sources and privacy
 
-The source captures remain unchanged in `docs/screenshots/`. They show the real extension and Coddy web UI; the settings capture has a blank key field, a loopback server address and a generic browser name. The original captures were made with extension 0.1.2; 0.1.3 changed documentation only, not the displayed runtime interface. The displayed Coddy server version is independent of the extension version.
+The desktop captures in `docs/screenshots/` show extension 0.1.9 in Chromium and Firefox. A local Coddy server used a scripted model to answer a question about the public GitHub release page. A test server sent the remote chat request. The settings page shows a blank key field, a loopback address and a generic browser name.
 
-The source files and transformations for every gallery asset are recorded in `captions.json`. Phone captures keep their aspect ratio. The permission overview retains both source captures at native resolution. No generated chat answer or invented product state was added.
+Capture the browser at 2560 x 1600 with a device pixel ratio of 1 and both browser and extension zoom at 100%. Leave about 620 pixels for the panel. The README uses the full browser captures and the 2560 x 1513 settings page. The gallery script halves the browser captures to 1280 x 800. For settings, it crops the first three cards before scaling the image. The permission overview shows two 620-pixel panel captures at 510 pixels each. See `captions.json` for the source of each image.
 
 ## Rebuild
 

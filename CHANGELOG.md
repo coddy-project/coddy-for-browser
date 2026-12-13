@@ -4,6 +4,11 @@ Every version that reaches people has a section here, under its number: the rele
 changed" and addons.mozilla.org as the version's release notes. A pull request that changes the extension adds its
 lines under the version it raises `package.json` to.
 
+## 0.1.9
+
+- A lock to the left of the tab title replaces Share and Take back. Click the open lock to share a tab or the closed lock to stop sharing it.
+- The extension has a new Coddy icon and an updated color palette in settings and standalone windows.
+
 ## 0.1.8
 
 - Screenshots are no longer bounded in size: a large or zoomed-out page is captured whole instead of failing with a

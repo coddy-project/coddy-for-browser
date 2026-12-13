@@ -25,8 +25,8 @@
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chrome-panel-dark-1280.png">
-  <img src="docs/screenshots/chrome-panel-light-1280.png" alt="Chrome with the Coddy tab group, the extension in the toolbar and a chat of Coddy in the side panel that answers about the GitHub page next to it">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chrome-panel-dark-2560.png">
+  <img src="docs/screenshots/chrome-panel-light-2560.png" alt="Chrome with the Coddy tab group, the extension in the toolbar and a chat of Coddy in the side panel that answers about the GitHub page next to it">
 </picture>
 
 A browser extension that lets your own Coddy agent work in the browser you use every day. Chat with Coddy in the side
@@ -164,7 +164,7 @@ The toolbar button opens the web UI in a window of its own, placed at the right 
 
 The toolbar button opens the web UI in Firefox's sidebar.
 
-![Firefox with the Coddy tab group and a chat of Coddy in the sidebar](docs/screenshots/firefox-sidebar-dark-1280.png)
+![Firefox with the Coddy tab group and a chat of Coddy in the sidebar](docs/screenshots/firefox-sidebar-dark-2560.png)
 
 ### Firefox for Android
 
@@ -179,8 +179,8 @@ The toolbar button opens the web UI in Firefox's sidebar.
   npx web-ext run --target firefox-android --source-dir dist/firefox --android-device <adb id>
   ```
 
-The extension's entry under **Extensions** in the browser's menu opens the web UI in a tab of its own; **Share** and
-**Take back** there act on the page you looked at last. A question about a website brings the open web UI forward, or
+The extension's entry under **Extensions** in the browser's menu opens the web UI in a tab of its own; the lock
+there acts on the page you looked at last. A question about a website brings the open web UI forward, or
 opens in a tab of its own that closes once it is answered.
 
 ### From source
@@ -203,8 +203,8 @@ local server, the address of its web UI), the key and a name for this browser, s
 selects one.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-dark-1280.png">
-  <img src="docs/screenshots/settings-light-1280.png" alt="The settings page of the extension, connected to Coddy">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-dark-2560.png">
+  <img src="docs/screenshots/settings-light-2560.png" alt="The settings page of the extension, connected to Coddy">
 </picture>
 
 The settings page shows the connection in its corner: green while connected, amber while it connects or retries,
@@ -313,7 +313,7 @@ Press the toolbar button and write in the side panel, on the page you want Coddy
 
 The panel is the web UI: the answer streams, the tool calls show as they run, Coddy's questions come up in the chat,
 and the chat is an ordinary session you can continue anywhere. The strip over it shows the tab you look at and whose
-it is, with **Share** and **Take back**, and the settings button, in the web UI's theme.
+it is, with a lock to the left of the tab title and the settings button, in the web UI's theme.
 
 Open the panel on a tab a chat of your server works in, and the panel shows that chat: a turn started from the
 console, an editor or a scheduled job streams there as in any chat. The chat's name in the strip opens it again.
@@ -334,8 +334,8 @@ the page in Firefox), and attaches screenshots when its model reads images. Whil
 and shows a Stop button, and the chat's group title starts with an hourglass.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/working-tab-dark-1280.png">
-  <img src="docs/screenshots/working-tab-light-1280.png" alt="A tab Coddy works in: the page glows, the Stop button sits at its bottom and the group title starts with an hourglass">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/working-tab-dark-2560.png">
+  <img src="docs/screenshots/working-tab-light-2560.png" alt="A tab Coddy works in: the page glows, the Stop button sits at its bottom and the group title starts with an hourglass">
 </picture>
 
 ### Questions before Coddy acts
@@ -350,8 +350,8 @@ decides.
   <tr>
     <td width="53%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/site-approval-dark-510.png">
-        <img src="docs/screenshots/site-approval-light-510.png" alt="The side panel asks whether Coddy may use github.com for this chat">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/site-approval-dark-620.png">
+        <img src="docs/screenshots/site-approval-light-620.png" alt="The side panel asks whether Coddy may use github.com for this chat">
       </picture>
     </td>
     <td width="47%">
@@ -367,8 +367,8 @@ A chat of another Coddy process asks first, naming the machine it runs on:
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/remote-chat-dark-510.png">
-    <img src="docs/screenshots/remote-chat-light-510.png" width="510" alt="The side panel asks whether a chat of the Coddy on build-server may use this browser">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/remote-chat-dark-620.png">
+    <img src="docs/screenshots/remote-chat-light-620.png" width="510" alt="The side panel asks whether a chat of the Coddy on build-server may use this browser">
   </picture>
 </p>
 
@@ -392,12 +392,13 @@ extension adds nothing. What decides that size differs between browsers:
 ## Safety and privacy
 
 - **Tab groups decide what Coddy reaches.** Coddy sees only the tabs in its tab groups of the browser. You share a tab
-  with every chat by pressing **Share** in the side panel, or by dragging it into the **Coddy** group. A chat that
-  works in a shared tab moves it into a group of its own, and no other chat may act there. A tab Coddy opens starts
-  in the chat's group. Every one of these groups is titled **Coddy** and coloured purple, and the side panel names
-  the chat that holds the tab in front of you. Drag a tab out of a group, or press **Take back**, to take it back.
-  Firefox for Android has no tab groups: the extension keeps them itself, so a tab is shared and taken back with
-  **Share** and **Take back** in the panel, which names the chat that holds the page you looked at last.
+  with every chat by clicking the open lock to the left of its title in the side panel, or by dragging it into the
+  **Coddy** group. An open lock means the tab is outside Coddy groups; a closed lock means Coddy can see it. Click
+  the closed lock, or drag the tab out of its group, to take it back. A chat that works in a shared tab moves it
+  into a group of its own, and no other chat may act there. A tab Coddy opens starts in the chat's group. Every one
+  of these groups is titled **Coddy** and coloured purple, and the side panel names the chat that holds the tab in
+  front of you. Firefox for Android has no tab groups: the extension keeps them itself, so use the lock in the panel
+  to share or take back the page you looked at last; the panel names the chat that holds it.
 - **You approve websites.** Before the first action on a website, the extension asks: allow for this chat, always
   allow, or decline. "Always" covers the chats of the home server only: a chat from another machine asks for every new
   website. A page cannot answer these questions for you. Pages on your own machine (`localhost`, `127.0.0.1`, `[::1]`,

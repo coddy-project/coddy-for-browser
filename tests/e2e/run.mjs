@@ -231,15 +231,23 @@ try {
   );
   await panel.locator("#tabbar").getByText("taken when you send").waitFor();
   await capture(panel, "panel-webui", [420], { fit: false });
-  // However large the scale, Share stays clear of the settings button: the
+  // However large the scale, the lock stays clear of the settings button: the
   // title gives way first, then the note beside it.
   const stripAtScale = (factor) =>
     waitFor(`the strip at ${factor}`, () => panel.evaluate((f) => document.documentElement.style.getPropertyValue("--scale") === f, String(factor)));
-  const share = panel.locator("#tabbar").getByRole("button", { name: "Share" });
+  const share = panel.getByRole("button", { name: "Share this tab with Coddy", exact: true });
+  const lockState = async (shared) => {
+    assert.equal(await share.getAttribute("aria-pressed"), String(shared));
+    assert.match(await share.getAttribute("title"), shared ? /can see.*stop sharing/i : /cannot see.*share/i);
+    assert.ok(await share.evaluate((b) => b.getBoundingClientRect().right <= document.querySelector(".tab-title").getBoundingClientRect().left));
+    assert.equal(await share.locator("svg path:visible").count(), 1);
+  };
+  assert.equal(await share.count(), 1);
+  await lockState(false);
   const onTop = () =>
     share.evaluate((b) => {
       const r = b.getBoundingClientRect();
-      return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b;
+      return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
     });
   await panel.setViewportSize({ width: 260, height: 720 });
   const whole = await panel.locator("#tabbar small").evaluate((n) => n.scrollWidth <= n.clientWidth);
@@ -291,6 +299,7 @@ try {
   // A new tab and a page outside the groups leave the chat where it is.
   const blank = await context.newPage();
   await strip.getByText("Coddy works with ordinary web pages only.").waitFor();
+  assert.ok(await share.isHidden());
   await blank.goto(coddy.base + "/fixture?blank");
   await strip.getByText("taken when you send").waitFor();
   assert.equal(coddy.state.shown.at(-1), "sess_e2e");
@@ -302,12 +311,16 @@ try {
   await panel.bringToFront();
   await strip.getByRole("button", { name: 'in "Read this page"' }).waitFor();
 
-  // Take back ungroups the tab; Share puts it in the shared group.
-  await panel.locator("#tabbar").getByRole("button", { name: "Take back" }).click();
+  // The closed lock unshares the tab; the open lock shares it again.
+  await lockState(true);
+  await share.click();
   await waitFor("the tab out of every group", () => !coddy.state.tabs.find((t) => t.id === mineTab));
-  await panel.locator("#tabbar").getByRole("button", { name: "Share" }).click();
+  await strip.getByText("taken when you send").waitFor();
+  await lockState(false);
+  await share.press("Space");
   await waitFor("the tab in the shared group", () => coddy.state.tabs.find((t) => t.id === mineTab && !t.sessionId));
   await panel.locator("#tabbar").getByText("shared").waitFor();
+  await lockState(true);
 
   // The interface scale of the settings page reaches the open panel at once:
   // the strip and the web UI grow, the frame stays where it was and is not
@@ -337,6 +350,7 @@ try {
   assert.equal(scaled.scrolls, false);
   assert.equal(coddy.state.signins, 1, "the web UI was not loaded again");
   await panel.locator("#tabbar").getByText("shared").waitFor();
+  await lockState(true);
   // A real click and real keys, past Playwright's own hit test, which a zoomed
   // frame from another process confuses.
   const composer = await webUI.locator("#composer").evaluate((e) => {

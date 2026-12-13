@@ -10,6 +10,13 @@
     <!-- No icon here: the browser's side panel, sidebar or window already
          heads the panel with the extension's name and icon. -->
     <header class="bar panel-bar">
+      <button id="share" class="icon" type="button" aria-label="Share this tab with Coddy" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="10" width="16" height="12" rx="3" />
+          <path class="locked" d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2" />
+          <path class="unlocked" d="M7 10V7a5 5 0 0 1 9.9-1M12 15v2" />
+        </svg>
+      </button>
       <span id="tabbar" class="tabbar" aria-live="polite"></span>
       <button id="settings" class="icon" type="button" title="Settings" aria-label="Settings">
         <svg viewBox="0 0 24 24" aria-hidden="true">
