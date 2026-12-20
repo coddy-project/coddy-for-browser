@@ -7,6 +7,7 @@ lines under the version it raises `package.json` to.
 ## 0.2.0
 
 - Experimental Safari build for macOS, iPhone and iPad. It needs a Coddy server that accepts Safari extensions.
+- GitHub releases include an unsigned macOS app, an iOS Simulator app and an Xcode project with the Safari extension.
 - A separate package for Android Chromium browsers that can load Manifest V3 extensions. Google Chrome on phones
   cannot install this package.
 - Both builds open chat and permission prompts in tabs and use page events for input. Screenshots are unavailable.

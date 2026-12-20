@@ -12,6 +12,7 @@
     "build": "node scripts/build.mjs",
     "build:chrome-mobile": "node scripts/build.mjs chrome-mobile",
     "build:safari": "node scripts/build.mjs safari && bash scripts/package-safari.sh",
+    "archive:safari": "npm run build:safari -- --archive",
     "test": "node --test --test-timeout=30000 tests/*.test.mjs",
     "e2e": "node tests/e2e/run.mjs",
     "e2e:firefox": "node tests/e2e/firefox.mjs",
