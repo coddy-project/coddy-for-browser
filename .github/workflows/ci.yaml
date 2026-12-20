@@ -1,6 +1,6 @@
 name: CI
 
-# Every push and pull request: the unit tests, the packages of both browser
+# Every push and pull request: the unit tests, the packages of all browser
 # families as downloadable artifacts, and the built extension in a real
 # Chromium and a real Firefox against a mock of Coddy. The jobs run side by
 # side; "CI passed" waits for all of them. Releases are tag-on-merge.yaml and
@@ -28,11 +28,11 @@ jobs:
           package-manager-cache: false
       - run: npm test
       - run: npm run build
-      - name: The version of package.json is the version of both manifests
+      - name: The version of package.json is the version of every manifest
         run: |
           node -e "
             const v = require('./package.json').version;
-            for (const b of ['chrome', 'firefox'])
+            for (const b of ['chrome', 'firefox', 'chrome-mobile', 'safari'])
               if (require('./dist/' + b + '/manifest.json').version !== v) { console.error(b + ' manifest version'); process.exit(1); }
           "
       # One artifact per browser family holding the built extension itself,
@@ -46,6 +46,32 @@ jobs:
         with:
           name: coddy-for-browser-firefox
           path: dist/firefox
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coddy-for-browser-chrome-mobile
+          path: dist/chrome-mobile
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coddy-for-browser-safari
+          path: dist/safari
+
+  safari:
+    name: Safari host apps
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm run build:safari
+      - name: Build unsigned macOS and iOS Simulator apps
+        working-directory: dist/apple/Coddy for Browser
+        run: |
+          xcodebuild -scheme 'Coddy for Browser (macOS)' -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -scheme 'Coddy for Browser (iOS)' -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 
   e2e-chromium:
     name: Real Chromium against a mock of Coddy
@@ -96,7 +122,7 @@ jobs:
   passed:
     name: CI passed
     if: always()
-    needs: [build, e2e-chromium, e2e-firefox]
+    needs: [build, safari, e2e-chromium, e2e-firefox]
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed

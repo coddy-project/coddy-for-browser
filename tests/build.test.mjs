@@ -47,3 +47,19 @@ test("the Firefox build is Manifest V2 with a sidebar, a persistent page and its
   // The Chrome manifest is not changed by the Firefox one.
   assert.ok(manifests(base, "1").chrome.permissions.includes("debugger"));
 });
+
+test("Safari and mobile Chromium run without the desktop panel, debugger or tab groups", () => {
+  const { safari, "chrome-mobile": mobile } = manifests(base, "1.2.3");
+  for (const manifest of [safari, mobile]) {
+    assert.equal(manifest.version, "1.2.3");
+    assert.equal(manifest.manifest_version, 3);
+    assert.equal(manifest.side_panel, undefined);
+    assert.deepEqual(manifest.permissions, ["tabs", "storage", "scripting", "alarms", "activeTab"]);
+    assert.deepEqual(manifest.optional_host_permissions, base.optional_host_permissions);
+  }
+  assert.deepEqual(mobile.background, base.background);
+  assert.deepEqual(safari.background, { page: "background.html", persistent: false });
+  assert.equal(safari.minimum_chrome_version, undefined);
+  assert.equal(safari.options_ui.open_in_tab, undefined);
+  assert.equal(safari.browser_specific_settings.safari.strict_min_version, "17.0");
+});

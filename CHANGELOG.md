@@ -4,6 +4,13 @@ Every version that reaches people has a section here, under its number: the rele
 changed" and addons.mozilla.org as the version's release notes. A pull request that changes the extension adds its
 lines under the version it raises `package.json` to.
 
+## 0.2.0
+
+- Experimental Safari build for macOS, iPhone and iPad. It needs a Coddy server that accepts Safari extensions.
+- A separate package for Android Chromium browsers that can load Manifest V3 extensions. Google Chrome on phones
+  cannot install this package.
+- Both builds open chat and permission prompts in tabs and use page events for input. Screenshots are unavailable.
+
 ## 0.1.9
 
 - A lock to the left of the tab title replaces Share and Take back. Click the open lock to share a tab or the closed lock to stop sharing it.

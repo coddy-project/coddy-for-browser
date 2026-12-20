@@ -8,13 +8,16 @@ How to build, test and release the extension. What it does and how to use it is 
 
 ```bash
 npm test                      # unit tests, Node only
-npm run build                 # dist/chrome, dist/firefox and their archives
+npm run build                 # dist/chrome, dist/firefox, dist/chrome-mobile, dist/safari and ZIPs
 npm ci                        # once: Playwright, Puppeteer and web-ext at the versions package-lock.json pins
 npx playwright install chromium
 npm run e2e                   # the Chrome build in a real Chromium against a mock of Coddy
 npm run e2e:firefox           # the Firefox build in a real Firefox against the same mock
 npm run security              # the security checks of CI (needs Docker or the scanners, and npm ci)
 ```
+
+`npm run build:chrome-mobile` builds Android Chromium alone. On a Mac with Xcode, `npm run build:safari` generates
+`dist/apple/Coddy for Browser/Coddy for Browser.xcodeproj` for macOS and iOS.
 
 The icons are rendered from `src/icons/icon-small.svg` (16 and 32 px, the tile fills the icon) and
 `src/icons/icon.svg` (48 and 128 px, with the margin the stores ask for) by `npm run icons`, which needs Playwright.
@@ -24,7 +27,7 @@ Yandex Browser - which gets the extension through the DevTools protocol, since b
 `--load-extension`. `CODDY_FIREFOX_PATH` names the Firefox of the Firefox run. `CODDY_SCREENSHOT_DIR` collects
 screenshots of the extension's pages.
 
-The [CI workflow](.github/workflows/ci.yaml) runs the unit tests, builds both packages as artifacts and runs both
+The [CI workflow](.github/workflows/ci.yaml) runs the unit tests, builds all four packages, uploads their artifacts and runs both
 end-to-end runs on every push and pull request.
 
 The screenshots of the README live in `docs/screenshots/`, named `<what>-<theme>-<width>.png`; where a picture has
@@ -59,7 +62,7 @@ Merging a pull request into `main` releases it once the repository variable `REL
 merge releases nothing. [tag-on-merge.yaml](.github/workflows/tag-on-merge.yaml) tags the merge commit with the next
 version: the patch after the newest `X.Y.Z` tag, or the version of `package.json` when that is higher, so a pull request
 raises the minor or major version by editing `package.json`. Then [release.yaml](.github/workflows/release.yaml) builds
-that version into both manifests, attaches the packages to a GitHub release and submits them to the Chrome Web Store and
+that version into the manifests, attaches the packages to a GitHub release and submits them to the Chrome Web Store and
 addons.mozilla.org where publishing there is switched on; the stores publish the version once their review passes. A
 direct push to `main` releases nothing. **Run workflow** on *Tag release on merge* tags the head of `main` and releases
 it whatever the variable says, or, with a tag given, releases that tag again.

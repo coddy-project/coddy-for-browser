@@ -19,6 +19,13 @@ export function pageAction(action, params) {
 
   if (action === "viewport") return viewport();
 
+  if (action === "history") {
+    const back = params.direction === "back";
+    if (!(back ? globalThis.navigation?.canGoBack : globalThis.navigation?.canGoForward)) return false;
+    history.go(back ? -1 : 1);
+    return true;
+  }
+
   if (action === "snapshot") {
     state.refs.clear();
     // getRandomValues is available on plain HTTP pages too.

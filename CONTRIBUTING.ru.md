@@ -8,13 +8,16 @@
 
 ```bash
 npm test                      # модульные тесты, только Node
-npm run build                 # dist/chrome, dist/firefox и их архивы
+npm run build                 # dist/chrome, dist/firefox, dist/chrome-mobile, dist/safari и ZIP
 npm ci                        # один раз: Playwright, Puppeteer и web-ext тех версий, что закреплены в package-lock.json
 npx playwright install chromium
 npm run e2e                   # сборка для Chrome в настоящем Chromium против имитации Coddy
 npm run e2e:firefox           # сборка для Firefox в настоящем Firefox против той же имитации
 npm run security              # проверки безопасности из CI (нужны Docker или сами сканеры и npm ci)
 ```
+
+`npm run build:chrome-mobile` собирает Android Chromium отдельно. `npm run build:safari` на Mac с Xcode создаёт
+`dist/apple/Coddy for Browser/Coddy for Browser.xcodeproj` для macOS и iOS.
 
 Иконки рисует `npm run icons` (нужен Playwright) из `src/icons/icon-small.svg` (16 и 32 px, плитка на всю иконку) и
 `src/icons/icon.svg` (48 и 128 px, с полями, которых просят магазины).
@@ -24,8 +27,8 @@ Google Chrome или Яндекс Браузер. Такой браузер по
 браузеры игнорируют `--load-extension`. `CODDY_FIREFOX_PATH` задаёт Firefox для прогона в Firefox,
 `CODDY_SCREENSHOT_DIR` собирает скриншоты страниц расширения.
 
-[CI](.github/workflows/ci.yaml) на каждый пуш и пул-реквест запускает модульные тесты, собирает оба пакета в
-артефакты и прогоняет обе сквозные проверки.
+[CI](.github/workflows/ci.yaml) на каждый пуш и пул-реквест запускает модульные тесты, собирает четыре пакета,
+сохраняет их артефакты и прогоняет обе сквозные проверки.
 
 Скриншоты для README лежат в `docs/screenshots/` и называются `<что>-<тема>-<ширина>.png`. Если у картинки есть файлы
 `dark` и `light`, README показывает тот, что совпадает с цветовой схемой читателя.
@@ -60,7 +63,7 @@ Google Chrome или Яндекс Браузер. Такой браузер по
 включена, слияние ничего не выпускает. [tag-on-merge.yaml](.github/workflows/tag-on-merge.yaml) ставит на коммит слияния
 тег следующей версии. Это следующий патч после самого нового тега `X.Y.Z` или версия из `package.json`, если она выше,
 поэтому минорную или мажорную версию пул-реквест поднимает правкой `package.json`. Затем
-[release.yaml](.github/workflows/release.yaml) собирает эту версию в оба манифеста, прикрепляет пакеты к релизу на
+[release.yaml](.github/workflows/release.yaml) собирает эту версию в манифесты, прикрепляет пакеты к релизу на
 GitHub и отправляет их в Chrome Web Store и на addons.mozilla.org, если публикация туда включена, а магазины публикуют
 версию после своей проверки. Прямой пуш в `main` ничего не выпускает. **Run workflow** у *Tag release on merge* ставит
 тег на вершину `main` и выпускает его независимо от переменной, а с указанным тегом выпускает этот тег заново.

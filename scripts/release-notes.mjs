@@ -25,6 +25,8 @@ ${changed}${published}
 | Package | Browsers |
 | --- | --- |
 | \`${chrome}\` | Chrome, Yandex Browser and other Chromium browsers |
+| \`coddy-for-browser-chrome-mobile-${version}.zip\` | Android Chromium browsers with MV3 extension support, not Google Chrome on phones |
+| \`coddy-for-browser-safari-${version}.zip\` | Safari Web Extension resources for macOS, iOS and iPadOS; not a signed app |
 | \`${firefox}\` | Firefox 140 and later, Firefox for Android 142 and later; unsigned |
 
 **Chrome, Yandex Browser, from the package.** Unpack \`${chrome}\` into a folder you keep, open \`chrome://extensions\` (\`browser://extensions\` in Yandex Browser), turn on Developer mode, press Load unpacked and choose the folder.
