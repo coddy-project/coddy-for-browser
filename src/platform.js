@@ -16,11 +16,16 @@ export const api = globalThis.browser ?? globalThis.chrome;
 export const action = api.action ?? api.browserAction;
 
 export function capabilities(a = api) {
+  // Safari and mobile Chromium use the tab-only MV3 manifest. Some mobile
+  // browsers expose desktop methods even though calls to them always fail.
+  const manifest = a.runtime.getManifest();
+  const tabOnly = manifest.manifest_version === 3 && !manifest.permissions.includes("tabGroups");
   return {
-    sidePanel: typeof a.sidePanel?.setPanelBehavior === "function",
-    sidebar: typeof a.sidebarAction?.toggle === "function",
-    debugger: typeof a.debugger?.attach === "function",
-    tabGroups: typeof a.tabGroups?.update === "function",
-    windows: typeof a.windows?.create === "function",
+    tabOnly,
+    sidePanel: !tabOnly && typeof a.sidePanel?.setPanelBehavior === "function",
+    sidebar: !tabOnly && typeof a.sidebarAction?.toggle === "function",
+    debugger: !tabOnly && typeof a.debugger?.attach === "function",
+    tabGroups: !tabOnly && typeof a.tabGroups?.update === "function",
+    windows: !tabOnly && typeof a.windows?.create === "function",
   };
 }

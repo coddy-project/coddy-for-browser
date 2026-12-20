@@ -133,6 +133,14 @@ export class Commands {
       await this.input.go(tab.id, entry.id, expected);
       return;
     }
+    // Mobile Chromium can reject tabs.goBack even with a previous entry.
+    // Use the page for same-origin steps, never retry an attempted step.
+    if (this.foreground && this.api.runtime?.getURL?.("").startsWith("chrome-extension://")) {
+      check();
+      if (await this.script(tab.id, "history", { direction, expected_origin: origin })) return;
+      check();
+      await stillOurs();
+    }
     await (direction === "back" ? this.api.tabs.goBack(tab.id) : this.api.tabs.goForward(tab.id));
   }
 
@@ -168,11 +176,13 @@ export class Commands {
       const tab = await this.groups.open(p.url, session);
       check();
       await this.groups.setWorking(session, true);
-      // Coddy learns the tab before the answer that names it.
-      await this.publish();
       await this.waitLoaded(tab.id, signal);
       check();
       const loaded = await this.api.tabs.get(tab.id);
+      // A new tab can start at about:blank, which the shared list omits.
+      // Publish the loaded tab before the caller can act on its id.
+      await this.publish();
+      check();
       return { tabId: tab.id, url: loaded.url, title: loaded.title || "" };
     }
 

@@ -1,5 +1,5 @@
 # Releases an X.Y.Z tag. One job builds the packages with that version in
-# both manifests; three jobs take them from there, each on its own:
+# all manifests; three jobs take them from there, each on its own:
 #   - GitHub release: attaches the packages to the tag's release;
 #   - Chrome Web Store: uploads the Chrome package and submits it for review;
 #   - addons.mozilla.org: submits the Firefox build to the public listing.
@@ -49,7 +49,7 @@ env:
 jobs:
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,6 +65,8 @@ jobs:
           npm version --no-git-tag-version --allow-same-version "$TAG"
       - run: npm test
       - run: npm run build
+      # Tags from before Safari support have no archive script.
+      - run: npm run archive:safari --if-present
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-packages

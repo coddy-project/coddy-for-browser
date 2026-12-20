@@ -1,5 +1,5 @@
-// The background of the extension - a service worker in Chrome and Yandex
-// Browser, an event page in Firefox: the connection to Coddy, the tab groups,
+// The background of the extension - a service worker in Chromium, a
+// background page in Firefox and Safari: the connection to Coddy, the tab groups,
 // the website approvals, the commands, and the messages of the extension's
 // own pages, the side panel among them.
 
@@ -65,7 +65,9 @@ const connection = new Connection({
   WebSocket,
   settings: () => settings,
   version,
-  actions: ACTIONS,
+  // captureVisibleTab can capture a different tab after a focus change.
+  // Advertise screenshots only when the backend can target a tab by id.
+  actions: caps.tabOnly ? ACTIONS.filter((a) => a !== "screenshot") : ACTIONS,
   grant: () => grant,
   setup(peer) {
     peer.onRequest("browser/command", (cmd, { signal }) => commands.handle(cmd, signal));
@@ -125,8 +127,8 @@ async function turnEnded(sessionId) {
 async function badge() {
   const waiting = approvals.list().length;
   const text = waiting ? "!" : connection.connected() ? "" : settings.enabled ? "…" : "";
-  await action.setBadgeText({ text }).catch(() => {});
-  if (waiting) await action.setBadgeBackgroundColor({ color: "#d97706" }).catch(() => {});
+  await action.setBadgeText?.({ text }).catch(() => {});
+  if (waiting) await action.setBadgeBackgroundColor?.({ color: "#d97706" }).catch(() => {});
 }
 
 let approvalWindow = null;
@@ -176,6 +178,7 @@ async function askInTab(pending) {
 }
 
 async function notify(first) {
+  if (!api.notifications?.create) return;
   await api.notifications
     .create(`coddy-approval-${first.id}`, {
       type: "basic",
@@ -226,8 +229,18 @@ async function currentTab(windowId) {
     .sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0) || recency(a) - recency(b))[0];
 }
 
-async function state(msg = {}) {
-  const active = await currentTab(msg.windowId);
+// A tab-only panel is bound to the page that opened it. Never fall back to
+// the first visible website after a background reload or a closed source.
+async function panelSource(panelId) {
+  if (panelId == null) return null;
+  const key = `panel:${panelId}`;
+  const source = (await api.storage.session.get(key))[key];
+  if (source == null) return null;
+  return tabApi.tabs.get(source).catch(() => null);
+}
+
+async function state(msg = {}, sender) {
+  const active = caps.tabOnly ? await panelSource(sender.tab?.id ?? msg.panelId) : await currentTab(msg.windowId);
   let current = null;
   if (active && isWebPage(active.url || "")) {
     const owner = groups.ownerOf(active);
@@ -347,7 +360,7 @@ api.runtime.onMessage.addListener((msg, sender, respond) => {
   const handler = Object.hasOwn(handlers, msg?.type) ? handlers[msg.type] : null;
   if (!handler) return false;
   // A message that woke the worker waits for the state it changes.
-  whenReady(() => handler(msg)).then(
+  whenReady(() => handler(msg, sender)).then(
     (value) => respond({ value: value ?? null }),
     (e) => respond({ error: String(e?.message || e) }),
   );
@@ -362,6 +375,7 @@ tabApi.tabs.onUpdated.addListener((id, info, tab) =>
 );
 api.tabs.onRemoved.addListener((id) => {
   if (id === approvalTab) approvalTab = null;
+  if (caps.tabOnly) void api.storage.session.remove(`panel:${id}`);
   recent = recent.filter((t) => t !== id);
   void whenReady(publishSoon);
 });
@@ -375,15 +389,15 @@ tabApi.tabGroups.onRemoved.addListener((group) =>
     publishSoon();
   }),
 );
-api.windows?.onRemoved.addListener((id) => {
+api.windows?.onRemoved?.addListener((id) => {
   if (id === approvalWindow) approvalWindow = null;
   if (id === panelWindow) panelWindow = null;
 });
-api.notifications.onClicked.addListener(() => whenReady(approvalsChanged));
-api.runtime.onInstalled.addListener((details) => {
+api.notifications?.onClicked?.addListener(() => whenReady(approvalsChanged));
+api.runtime.onInstalled?.addListener((details) => {
   if (details.reason === "install") void api.runtime.openOptionsPage();
 });
-api.alarms.onAlarm.addListener(() =>
+api.alarms?.onAlarm?.addListener(() =>
   whenReady(() => {
     // A worker woken by the alarm after the browser tore it down finds no
     // socket and dials again; a refused key or a scheduled retry waits.
@@ -403,8 +417,30 @@ if (!caps.sidePanel) {
       void api.sidebarAction.toggle();
       return;
     }
+    if (caps.tabOnly) {
+      void openBoundPanel(tab).catch((e) => console.error("Could not open the Coddy tab", e));
+      return;
+    }
     void (caps.windows ? openPanelWindow(tab?.windowId) : openPanelTab());
   });
+}
+
+// Only reuse a panel for the same source. A chat left open in another
+// window must not silently switch to a different page.
+async function openBoundPanel(tab) {
+  const url = api.runtime.getURL("panel.html");
+  if (tab?.url === url) return;
+  const source = tab?.id ?? null;
+  const candidates = await api.tabs.query(tab?.windowId != null ? { windowId: tab.windowId } : {});
+  for (const panel of candidates) {
+    if (panel.url !== url || source == null) continue;
+    if ((await panelSource(panel.id))?.id === source) {
+      await api.tabs.update(panel.id, { active: true });
+      return;
+    }
+  }
+  const panel = await api.tabs.create({ url, active: true });
+  if (source != null) await api.storage.session.set({ [`panel:${panel.id}`]: source });
 }
 
 // openPanelTab brings the open panel forward, or opens one in a tab. Share
@@ -434,9 +470,10 @@ async function initialize() {
   await api.storage.local.setAccessLevel?.({ accessLevel: "TRUSTED_CONTEXTS" });
   // The toolbar button opens the web UI beside the page, as a side panel.
   if (caps.sidePanel) await api.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
-  await api.alarms.create("coddy-keepalive", { periodInMinutes: 0.5 });
+  await api.alarms?.create("coddy-keepalive", { periodInMinutes: caps.tabOnly ? 1 : 0.5 });
   const stored = (await api.storage.local.get("settings")).settings || {};
   settings = { ...settings, ...stored };
+  if (caps.tabOnly && !settings.name) settings.name = api.runtime.getURL("").startsWith("safari-web-extension:") ? "Safari" : "Mobile Chromium";
   if (!settings.id) {
     settings.id = crypto.randomUUID();
     await api.storage.local.set({ settings });

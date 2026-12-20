@@ -54,3 +54,26 @@ test("a browser that cannot tell keeps the extension out", async () => {
   };
   assert.equal(await hasAccess(chrome, "https://example.com"), false);
 });
+
+test("Safari asks and checks without ports, including for loopback IPv6", async () => {
+  const safari = fakeBrowser(manifests(base, "1").safari);
+  safari.runtime.getURL = () => "safari-web-extension://test/";
+  const requested = ["http://127.0.0.1:60658/*", "https://[::1]:8443/*", "http://*/*"];
+  await requestAccess(safari, requested);
+  assert.deepEqual(safari.calls[0], ["request", ["http://127.0.0.1/*", "https://[::1]/*", "http://*/*"]]);
+  assert.equal(await hasAccess(safari, "http://127.0.0.1:60658"), true);
+  assert.equal(await hasAccess(safari, "https://[::1]:8443"), true);
+  assert.equal(requested[0], "http://127.0.0.1:60658/*");
+});
+
+test("mobile Chromium without a prompt window needs a confirmed grant", async () => {
+  const local = ["http://127.0.0.1:19851/*"];
+  const mobile = fakeBrowser(manifests(base, "1")["chrome-mobile"], local);
+  mobile.permissions.request = async () => {
+    throw new Error("Could not find an active window.");
+  };
+  assert.equal(await requestAccess(mobile, local), true);
+  await assert.rejects(requestAccess(mobile, EVERY_SITE), /active window/);
+  mobile.permissions.request = async () => false;
+  assert.equal(await requestAccess(mobile, local), false);
+});

@@ -8,7 +8,7 @@
 // takes the tab you look at into its chat's tab group first. The same page is
 // Chrome's side panel, Firefox's sidebar and, in Yandex Browser, a window of
 // its own beside the browser's, which names that window in its address.
-import { api } from "./platform.js";
+import { api, capabilities } from "./platform.js";
 import { request, el, showError } from "./ui.js";
 import { approvalCard } from "./cards.js";
 import { chatToFollow, frameURL, homeSession, listen, openChat } from "./frame.js";
@@ -17,8 +17,13 @@ import { applyScale } from "./scale.js";
 const $ = (id) => document.getElementById(id);
 // The worker counts open panels: a website question shows here instead of a
 // window of its own.
-api.runtime.connect({ name: "coddy-panel" });
-let windowId;
+let port;
+function connectPanel() {
+  port = api.runtime.connect({ name: "coddy-panel" });
+  port.onDisconnect.addListener(() => { port = null; });
+}
+connectPanel();
+const context = {};
 let state = null;
 let rendered = "";
 let loaded = "";
@@ -84,7 +89,8 @@ function unload() {
 
 async function refresh() {
   try {
-    state = await request({ type: "state", windowId });
+    if (!port) connectPanel();
+    state = await request({ type: "state", ...context });
   } catch (e) {
     showError(e);
     return;
@@ -119,7 +125,7 @@ listen(window, {
   origin: () => origin,
   onTheme: applyTheme,
   async onTurn({ sessionId, title }) {
-    const s = await request({ type: "state", windowId });
+    const s = await request({ type: "state", ...context });
     if (!s.current || !sessionId) return null;
     return request({ type: "adopt", tabId: s.current.id, sessionId, title });
   },
@@ -127,9 +133,12 @@ listen(window, {
 
 $("settings").onclick = $("open-settings").onclick = () => api.runtime.openOptionsPage();
 
-// Firefox for Android has no windows: the panel is a tab, and the page it
-// acts on is the one looked at last.
-windowId = Number(new URLSearchParams(location.search).get("window")) || (await api.windows?.getCurrent())?.id;
+// Some browsers omit sender.tab for messages sent by extension pages.
+if (capabilities().tabOnly) {
+  context.panelId = (await api.tabs.getCurrent?.())?.id;
+} else {
+  context.windowId = Number(new URLSearchParams(location.search).get("window")) || (await api.windows?.getCurrent())?.id;
+}
 await refresh();
 setInterval(refresh, 1000);
 api.tabs.onActivated.addListener(() => void refresh());

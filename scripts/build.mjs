@@ -4,6 +4,8 @@
 //   dist/chrome    Chrome, Yandex Browser and other Chromium browsers (the
 //                  side panel where the browser has one, a window of its own
 //                  where it has not)
+//   dist/safari    Safari on macOS, iOS and iPadOS (nonpersistent event page)
+//   dist/chrome-mobile   Android Chromium browsers with MV3 extension support
 //   dist/firefox   Firefox 140 and later and Firefox for Android 142 and
 //                  later, Manifest V2 (the sidebar, input through the page,
 //                  screenshots through tabs.captureTab)
@@ -66,13 +68,27 @@ export function manifests(m, v) {
     // 142. The key also tells addons.mozilla.org that the add-on runs there.
     gecko_android: { strict_min_version: "142.0" },
   };
-  return { chrome, firefox };
+  // These two builds deliberately use tabs for the panel and for approvals,
+  // even where the browser exposes parts of the desktop windows API.
+  const mobile = structuredClone(chrome);
+  delete mobile.side_panel;
+  mobile.permissions = ["tabs", "storage", "scripting", "alarms", "activeTab"];
+  const safari = structuredClone(mobile);
+  delete safari.minimum_chrome_version;
+  delete safari.options_ui.open_in_tab;
+  safari.browser_specific_settings = { safari: { strict_min_version: "17.0" } };
+  // Load the ES module from HTML instead of relying on background.type.
+  safari.background = { page: "background.html", persistent: false };
+  return { chrome, firefox, safari, "chrome-mobile": mobile };
 }
 
 async function build(name, manifest) {
   const out = path.join(root, "dist", name);
   await fs.rm(out, { recursive: true, force: true });
   await fs.cp(src, out, { recursive: true, filter: (p) => !p.endsWith(".svg") });
+  if (name === "safari") {
+    await fs.writeFile(path.join(out, "background.html"), '<!doctype html><meta charset="utf-8"><script type="module" src="background.js"></script>\n');
+  }
   await fs.writeFile(path.join(out, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
   const archive = path.join(root, "dist", `coddy-for-browser-${name}-${version}.zip`);
   await zipDirectory(out, archive);
@@ -80,7 +96,10 @@ async function build(name, manifest) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { chrome, firefox } = manifests(base, version);
-  await build("chrome", chrome);
-  await build("firefox", firefox);
+  const targets = manifests(base, version);
+  const names = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(targets);
+  for (const name of names) {
+    if (!Object.hasOwn(targets, name)) throw new Error(`Unknown browser: ${name}`);
+    await build(name, targets[name]);
+  }
 }

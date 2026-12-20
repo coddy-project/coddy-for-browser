@@ -16,16 +16,33 @@ export function asksForSites(api) {
   return Boolean(api.runtime.getManifest().optional_host_permissions?.length);
 }
 
+// Safari rejects ports in WebExtension match patterns. Remove them only
+// at the permissions API boundary; Coddy grants still match exact origins.
+function browserPatterns(api, patterns) {
+  if (!api.runtime.getURL?.("").startsWith("safari-web-extension://")) return patterns;
+  return patterns.map((pattern) => pattern.replace(/:\d+(?=\/\*$)/, ""));
+}
+
 // requestAccess asks the browser for the patterns. It is called in the click
 // that answers, before anything is awaited: the browser shows its prompt only
 // for a person's gesture, and answers at once for what it granted already.
-export function requestAccess(api, patterns) {
-  if (!asksForSites(api) || !patterns.length) return Promise.resolve(true);
-  return api.permissions.request({ origins: patterns });
+export async function requestAccess(api, patterns) {
+  if (!asksForSites(api) || !patterns.length) return true;
+  const sites = { origins: browserPatterns(api, patterns) };
+  try {
+    return await api.permissions.request(sites);
+  } catch (error) {
+    // Mobile Chromium can fail to find a prompt window even for an
+    // install-time grant. Never substitute a grant for an explicit denial.
+    const manifest = api.runtime.getManifest();
+    if (manifest.background?.service_worker && !manifest.side_panel && (await api.permissions.contains(sites)))
+      return true;
+    throw error;
+  }
 }
 
 // hasAccess says whether the browser lets the extension into origin.
 export async function hasAccess(api, origin) {
   if (!asksForSites(api)) return true;
-  return api.permissions.contains({ origins: accessPatterns(origin) }).catch(() => false);
+  return api.permissions.contains({ origins: browserPatterns(api, accessPatterns(origin)) }).catch(() => false);
 }

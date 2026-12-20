@@ -155,6 +155,10 @@ test("the release notes name only the stores the release is sent to", () => {
   assert.match(none, /coddy-for-browser-chrome-0\.1\.2\.zip/);
   assert.match(none, /coddy-for-browser-firefox-0\.1\.2\.zip/);
 
+  for (const kind of ["macos-unsigned", "ios-simulator", "xcode"]) {
+    assert.ok(none.includes(`coddy-for-browser-safari-${kind}-0.1.2.zip`));
+  }
+
   const amo = releaseNotes("0.1.2", { AMO_PUBLISH: "true", CWS_EXTENSION_ID: "abcdefghijklmnopabcdefghijklmnop" });
   assert.ok(amo.includes("[addons.mozilla.org](https://addons.mozilla.org/firefox/addon/coddy-for-browser/)"));
   assert.doesNotMatch(amo, /Chrome Web Store/);

@@ -7,7 +7,7 @@
 <p align="center">
   <b>Your own <a href="https://github.com/coddy-project/coddy-agent">Coddy</a> agent, working in the browser you use every day.</b>
   <br>
-  Chrome · Yandex Browser · Firefox · Firefox for Android
+  Chrome · Yandex Browser · Firefox · Firefox for Android · Safari · Android Chromium
 </p>
 
 <p align="center">
@@ -63,11 +63,18 @@ the actions and asks you before Coddy touches a new website.
 | Yandex Browser and other Chromium browsers | Chromium 116 or newer | the side panel, or a window of its own beside the browser's where there is none (Yandex Browser) | through the debugger |
 | Firefox | 140 or newer | the sidebar | through the page |
 | Firefox for Android | 142 or newer | a tab | through the page |
+| Safari on macOS, iOS and iPadOS (experimental) | 17 or newer | a tab | through the page (DOM) |
+| Compatible Android Chromium browsers | Chromium 116 or newer, MV3 and third-party extension installation | a tab | through the page (DOM) |
 
 Firefox has no debugger API for extensions, so Coddy clicks and types through the page there: a page can tell such
 input from a person's, and a site that checks for it (some editors, some sign-in forms) does not react. Firefox for
 Android gives extensions no tab groups, sidebar or windows either, so the extension keeps the tab groups itself, and
 the web UI and the questions about websites open in tabs.
+
+Safari and Android Chromium use virtual tab groups and bind the panel to the tab where the extension button was
+pressed. They do not support screenshots or system notifications, and background operation is not guaranteed.
+Safari support is experimental and requires an updated Coddy with `safari-web-extension` support. The Android
+Chromium build is not for official Google Chrome on phones.
 
 ## Quick start
 
@@ -84,7 +91,7 @@ the web UI and the questions about websites open in tabs.
    Generate the key, at least 32 characters, with `openssl rand -hex 32` and keep it in `<home>/.env` as
    `CODDY_BROWSER_KEY`. Run `coddy serve` on the machine of the browser or connect to a server on another machine.
    Use HTTPS outside a trusted LAN: HTTP sends the key and data in plaintext.
-2. **[Install](#install) the extension** from the store for your browser.
+2. **[Install](#install) the extension** from the store or manually for your browser.
 3. **[Connect](#connect).** On the settings page that opens after the install, enter the address of the server's web
    UI (`http://127.0.0.1:12345` for a local server), the key and a name for this browser, and press **Save and
    connect**.
@@ -124,16 +131,19 @@ replace the unpacked files and reload the extension, or load the new Firefox arc
 
 ### Packages for manual installation
 
-Every [release](https://github.com/coddy-project/coddy-for-browser/releases) carries the packages and goes to the
-Chrome Web Store and addons.mozilla.org as well, which publish it once their review passes; its notes link the
-listings. Every run of the [CI workflow](https://github.com/coddy-project/coddy-for-browser/actions/workflows/ci.yaml)
-keeps a build of each family among its artifacts, `coddy-for-browser-chrome` and `coddy-for-browser-firefox`: the
-archive GitHub hands out is the same package as the release's (downloading an artifact needs a GitHub account).
+The [release](https://github.com/coddy-project/coddy-for-browser/releases) ZIPs follow the names below. Chrome and
+Firefox packages may also be published in their stores after review. The [CI workflow](https://github.com/coddy-project/coddy-for-browser/actions/workflows/ci.yaml)
+builds all seven packages and uploads each build as a downloadable artifact.
 
 | Package | Browsers |
 | --- | --- |
 | `coddy-for-browser-chrome-<version>.zip` | Chrome, Yandex Browser and other Chromium browsers |
 | `coddy-for-browser-firefox-<version>.zip` | Firefox and Firefox for Android, unsigned |
+| `coddy-for-browser-safari-<version>.zip` | Safari extension resources |
+| `coddy-for-browser-safari-xcode-<version>.zip` | The Xcode project of the Safari app, with the extension resources inside |
+| `coddy-for-browser-safari-macos-unsigned-<version>.zip` | The macOS app built from that project, unsigned |
+| `coddy-for-browser-safari-ios-simulator-<version>.zip` | The iOS Simulator app built from that project, unsigned |
+| `coddy-for-browser-chrome-mobile-<version>.zip` | Compatible Android Chromium browsers |
 
 ### Chrome
 
@@ -183,6 +193,22 @@ The extension's entry under **Extensions** in the browser's menu opens the web U
 there acts on the page you looked at last. A question about a website brings the open web UI forward, or
 opens in a tab of its own that closes once it is answered.
 
+### Safari (experimental)
+
+Safari 17 or newer and an updated Coddy with `safari-web-extension` support are required. On a Mac, Safari can load
+`dist/safari` temporarily via **Developer -> Add Temporary Extension**.
+
+For an iPhone or iPad, unpack the `safari-xcode` ZIP from [the release](#packages-for-manual-installation).
+Open `Coddy for Browser.xcodeproj` on a Mac, configure signing for the app and its extension, and run the iOS
+scheme on the device. Enable the extension in Safari settings. The `safari-ios-simulator` build works only in
+Simulator. The macOS app is unsigned. The workflow does not submit either app to Apple.
+
+### Android Chromium
+
+Use the `chrome-mobile` package only with an Android Chromium 116+ browser that supports Manifest V3 and installation
+of third-party extensions. Install it using that browser's extension interface; official Google Chrome on phones does
+not support this.
+
 ### From source
 
 Node.js 22 or newer, no packages to install:
@@ -191,8 +217,11 @@ Node.js 22 or newer, no packages to install:
 npm run build
 ```
 
-`dist/chrome` is the Chrome and Yandex Browser build, `dist/firefox` the Firefox and Firefox for Android one; load them
-as above.
+Version 0.2.0 builds `dist/chrome`, `dist/firefox`, `dist/chrome-mobile` and `dist/safari`, with matching ZIPs
+in `dist/`. Run `npm run build:chrome-mobile` for the Android Chromium build alone. Run `npm run build:safari` on a Mac
+with Xcode to build Safari resources and generate the macOS and iOS Xcode project; on other systems it exits with an
+error after building the resources. On macOS, `npm run archive:safari` creates three ZIP files in `dist/`:
+the portable Xcode project and the unsigned macOS and iOS Simulator apps.
 
 ## Connect
 
