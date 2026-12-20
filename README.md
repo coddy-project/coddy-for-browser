@@ -133,13 +133,16 @@ replace the unpacked files and reload the extension, or load the new Firefox arc
 
 The [release](https://github.com/coddy-project/coddy-for-browser/releases) ZIPs follow the names below. Chrome and
 Firefox packages may also be published in their stores after review. The [CI workflow](https://github.com/coddy-project/coddy-for-browser/actions/workflows/ci.yaml)
-builds all four packages and uploads each build as a downloadable artifact named `coddy-for-browser-<browser>`.
+builds all seven packages and uploads each build as a downloadable artifact.
 
 | Package | Browsers |
 | --- | --- |
 | `coddy-for-browser-chrome-<version>.zip` | Chrome, Yandex Browser and other Chromium browsers |
 | `coddy-for-browser-firefox-<version>.zip` | Firefox and Firefox for Android, unsigned |
 | `coddy-for-browser-safari-<version>.zip` | Safari extension resources |
+| `coddy-for-browser-safari-xcode-<version>.zip` | The Xcode project of the Safari app, with the extension resources inside |
+| `coddy-for-browser-safari-macos-unsigned-<version>.zip` | The macOS app built from that project, unsigned |
+| `coddy-for-browser-safari-ios-simulator-<version>.zip` | The iOS Simulator app built from that project, unsigned |
 | `coddy-for-browser-chrome-mobile-<version>.zip` | Compatible Android Chromium browsers |
 
 ### Chrome
@@ -193,9 +196,12 @@ opens in a tab of its own that closes once it is answered.
 ### Safari (experimental)
 
 Safari 17 or newer and an updated Coddy with `safari-web-extension` support are required. On a Mac, Safari can load
-`dist/safari` temporarily via **Developer -> Add Temporary Extension**. For iOS and iPadOS, run `npm run build:safari`
-on a Mac with Xcode, open `dist/apple/Coddy for Browser/Coddy for Browser.xcodeproj`, build and run the iOS app, then
-turn on the extension manually in Safari settings. The command also generates a macOS app project.
+`dist/safari` temporarily via **Developer -> Add Temporary Extension**.
+
+For an iPhone or iPad, unpack the `safari-xcode` ZIP from [the release](#packages-for-manual-installation).
+Open `Coddy for Browser.xcodeproj` on a Mac, configure signing for the app and its extension, and run the iOS
+scheme on the device. Enable the extension in Safari settings. The `safari-ios-simulator` build works only in
+Simulator. The macOS app is unsigned. The workflow does not submit either app to Apple.
 
 ### Android Chromium
 
@@ -214,7 +220,8 @@ npm run build
 Version 0.2.0 builds `dist/chrome`, `dist/firefox`, `dist/chrome-mobile` and `dist/safari`, with matching ZIPs
 in `dist/`. Run `npm run build:chrome-mobile` for the Android Chromium build alone. Run `npm run build:safari` on a Mac
 with Xcode to build Safari resources and generate the macOS and iOS Xcode project; on other systems it exits with an
-error after building the resources.
+error after building the resources. On macOS, `npm run archive:safari` creates three ZIP files in `dist/`:
+the portable Xcode project and the unsigned macOS and iOS Simulator apps.
 
 ## Connect
 

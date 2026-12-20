@@ -17,7 +17,9 @@ npm run security              # проверки безопасности из C
 ```
 
 `npm run build:chrome-mobile` собирает Android Chromium отдельно. `npm run build:safari` на Mac с Xcode создаёт
-`dist/apple/Coddy for Browser/Coddy for Browser.xcodeproj` для macOS и iOS.
+`dist/apple/Coddy for Browser/Coddy for Browser.xcodeproj` для macOS и iOS. Команда `npm run archive:safari` экспортирует
+новый проект вместе с ресурсами и собирает оба приложения из этого архива без подписи. Локальный проект и
+настройки подписи не меняются.
 
 Иконки рисует `npm run icons` (нужен Playwright) из `src/icons/icon-small.svg` (16 и 32 px, плитка на всю иконку) и
 `src/icons/icon.svg` (48 и 128 px, с полями, которых просят магазины).
@@ -27,8 +29,8 @@ Google Chrome или Яндекс Браузер. Такой браузер по
 браузеры игнорируют `--load-extension`. `CODDY_FIREFOX_PATH` задаёт Firefox для прогона в Firefox,
 `CODDY_SCREENSHOT_DIR` собирает скриншоты страниц расширения.
 
-[CI](.github/workflows/ci.yaml) на каждый пуш и пул-реквест запускает модульные тесты, собирает четыре пакета,
-сохраняет их артефакты и прогоняет обе сквозные проверки.
+При каждом пул-реквесте и пуше в `main` [CI](.github/workflows/ci.yaml) запускает модульные и сквозные проверки,
+сохраняет четыре пакета расширений и три архива Safari.
 
 Скриншоты для README лежат в `docs/screenshots/` и называются `<что>-<тема>-<ширина>.png`. Если у картинки есть файлы
 `dark` и `light`, README показывает тот, что совпадает с цветовой схемой читателя.
@@ -117,6 +119,7 @@ Secrets and variables, Actions или `gh variable set AMO_PUBLISH --body true`)
 | `src/scale.js` | Масштаб интерфейса со страницы настроек: список значений, их проверка и переменная, по которой масштабирует `src/ui.css`. |
 | `src/page.js`, `src/input.js`, `src/pageinput.js`, `src/indicator.js` | Что выполняется на странице, ввод через протокол DevTools (Chrome) или через страницу (Firefox), индикатор работы. |
 | `scripts/build.mjs` | Сборка для каждого семейства браузеров (манифест Firefox - Manifest V2). |
+| `scripts/package-safari.sh` | Проект Xcode приложений Safari, а с `--archive` (`npm run archive:safari`) - ZIP проекта и приложений без подписи. |
 | `scripts/next-version.mjs`, `scripts/publish-chrome.mjs`, `scripts/sign.mjs` | Версия следующего релиза, загрузка в Chrome Web Store и отправка на addons.mozilla.org. |
 | `scripts/security-scan.sh` | Проверки безопасности для CI и `npm run security`. |
 

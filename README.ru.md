@@ -137,13 +137,16 @@ Firefox.
 
 ZIP-файлы [релиза](https://github.com/coddy-project/coddy-for-browser/releases) называются по схеме ниже. Пакеты
 Chrome и Firefox также могут публиковаться в магазинах после проверки. [CI](https://github.com/coddy-project/coddy-for-browser/actions/workflows/ci.yaml)
-собирает все четыре пакета и сохраняет каждую сборку в артефакте `coddy-for-browser-<браузер>`.
+собирает все семь пакетов и сохраняет каждую сборку в артефакте.
 
 | Пакет | Браузеры |
 | --- | --- |
 | `coddy-for-browser-chrome-<version>.zip` | Chrome, Яндекс Браузер и другие браузеры на Chromium |
 | `coddy-for-browser-firefox-<version>.zip` | Firefox и Firefox для Android, без подписи |
 | `coddy-for-browser-safari-<version>.zip` | Ресурсы расширения Safari |
+| `coddy-for-browser-safari-xcode-<version>.zip` | Проект Xcode приложения Safari с ресурсами расширения внутри |
+| `coddy-for-browser-safari-macos-unsigned-<version>.zip` | Собранное из этого проекта приложение macOS, без подписи |
+| `coddy-for-browser-safari-ios-simulator-<version>.zip` | Собранное из этого проекта приложение для симулятора iOS, без подписи |
 | `coddy-for-browser-chrome-mobile-<version>.zip` | Совместимые браузеры Android на Chromium |
 
 ### Chrome
@@ -200,9 +203,12 @@ Chrome и Firefox также могут публиковаться в магаз
 ### Safari (экспериментально)
 
 Нужны Safari 17 или новее и обновлённый Coddy с поддержкой `safari-web-extension`. На Mac можно временно загрузить
-`dist/safari` через **Developer -> Add Temporary Extension**. Для iOS и iPadOS выполните `npm run build:safari`
-на Mac с Xcode, откройте `dist/apple/Coddy for Browser/Coddy for Browser.xcodeproj`, соберите и запустите приложение
-iOS, затем вручную включите расширение в настройках Safari. Команда также создаёт проект приложения для macOS.
+`dist/safari` через **Developer -> Add Temporary Extension**.
+
+Для iPhone или iPad распакуйте архив `safari-xcode` из [релиза](#пакеты-для-ручной-установки). На Mac откройте
+`Coddy for Browser.xcodeproj` в Xcode, настройте подпись приложения и расширения, запустите схему iOS на устройстве.
+Затем включите расширение в настройках Safari. Сборка `safari-ios-simulator` работает только в симуляторе.
+Приложение для macOS не подписано. CI не отправляет приложения в Apple.
 
 ### Android Chromium
 
@@ -221,7 +227,8 @@ npm run build
 Версия 0.2.0 собирает `dist/chrome`, `dist/firefox`, `dist/chrome-mobile` и `dist/safari` с соответствующими ZIP
 в `dist/`. Команда `npm run build:chrome-mobile` собирает только Android Chromium. Команда `npm run build:safari`
 на Mac с Xcode собирает ресурсы Safari и создаёт проект Xcode для macOS и iOS. На других системах она завершается
-с ошибкой после сборки ресурсов.
+с ошибкой после сборки ресурсов. На Mac команда `npm run archive:safari` создаёт в `dist/` три ZIP-архива
+с проектом Xcode и двумя приложениями без подписи для macOS и симулятора iOS.
 
 ## Подключение
 
