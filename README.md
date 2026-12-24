@@ -591,6 +591,18 @@ extension clicks and types through. The bar goes away 20 s after the last action
 the page, and some sites (some editors, some sign-in forms) react only to a person's input. Chrome and Yandex Browser
 do not have this limit.
 
+**Coddy cannot read a store listing even after you sign in.** Sharing a tab does not override the browser's restrictions.
+
+| Browser | Developer page | What to do |
+| --- | --- | --- |
+| Chrome | Chrome Web Store (`chrome.google.com/webstore/devconsole/`) | Edit the listing manually. Chrome blocks extensions here. |
+| Firefox | Firefox Add-ons (`addons.mozilla.org`) | Edit the listing manually. Firefox protects this site by default. |
+| Chrome | Firefox Add-ons (`addons.mozilla.org`) | Share the editor tab and approve the site as usual. |
+
+When the browser blocks extensions, another sign-in or a screenshot won't help. Even a screenshot needs a script
+on the page to measure the viewport. If Coddy reports a missing site permission instead, allow that site in Coddy
+and accept the browser prompt. If the cause is unclear, check which tab is open and whether the extension has access.
+
 **Chrome asks about a website you allowed before.** You took the website back in Chrome's site access menu of the
 extension, so the extension asks for it again at the next action there.
 

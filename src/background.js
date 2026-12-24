@@ -57,9 +57,7 @@ const commands = new Commands({
 });
 // Input through the debugger where the browser has it, through the page
 // where it has not (Firefox).
-commands.input = caps.debugger
-  ? cdpInput(new Debugger(api))
-  : pageInput(api, (tabId, action, params) => commands.script(tabId, action, params));
+commands.input = caps.debugger ? cdpInput(new Debugger(api)) : pageInput(api);
 
 const connection = new Connection({
   WebSocket,

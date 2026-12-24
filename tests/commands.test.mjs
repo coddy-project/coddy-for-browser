@@ -5,6 +5,7 @@ import { Groups } from "../src/groups.js";
 import { Approvals } from "../src/approvals.js";
 import { cdpInput } from "../src/input.js";
 import { pageInput } from "../src/pageinput.js";
+import { Peer } from "../src/rpc.js";
 import { fakeChrome, fakeDebugger, memoryStore } from "./fake-chrome.mjs";
 
 async function setup({ allow = ["https://example.com", "https://example.org"], access } = {}) {
@@ -43,6 +44,128 @@ async function setup({ allow = ["https://example.com", "https://example.org"], a
 
 const chat = { id: "sess_a", title: "Chat A" };
 const cmd = (action, tabId, params = {}, session = chat, grant = "g1") => ({ action, tabId, params, grant, session });
+
+const gallery = "https://chrome.google.com/webstore/devconsole/";
+const editor = "https://addons.mozilla.org/en-US/developers/addon/test/edit";
+const galleryError = "The extensions gallery cannot be scripted.";
+const firefoxError = "Missing host permission for the tab";
+
+async function dashboard(url, firefox, granted = true) {
+  const origin = new URL(url).origin;
+  const state = await setup({ allow: [origin] });
+  const { api, commands, groups } = state;
+  api.runtime = {
+    getURL: () => (firefox ? "moz-extension://test/" : "chrome-extension://test/"),
+    getManifest: () => (firefox ? { permissions: ["<all_urls>"] } : { optional_host_permissions: ["https://*/*"] }),
+  };
+  api.permissions = { contains: async () => granted };
+  if (firefox) commands.input = pageInput(api);
+  const tab = api.addTab(url, "Listing", { active: true });
+  await groups.share(tab.id);
+  return { ...state, tab };
+}
+
+for (const [browser, url, message] of [["Chrome", gallery, galleryError], ["Firefox", editor, firefoxError]]) {
+  for (const [action, step] of [["snapshot", "snapshot"], ["screenshot", "viewport"], ["click", "target"]]) {
+    test(`${browser} store restriction reaches the RPC caller before ${action} can proceed`, async () => {
+      const { api, tab, commands } = await dashboard(url, browser === "Firefox");
+      commands.foreground = browser === "Firefox" && action === "screenshot";
+      api.scripting.results[`pageAction:${step}`] = () => { throw new Error(message); };
+      let acted = false;
+      commands.input.screenshot = commands.input.act = async () => { acted = true; };
+      let error;
+      const peer = new Peer((text) => { error = JSON.parse(text).error; });
+      peer.onRequest("browser/command", (params, { signal }) => commands.handle(params, signal));
+      await peer.receive(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "browser/command", params: cmd(action, tab.id, { ref: "n:1" }) }));
+      assert.equal(error.code, -32000);
+      assert.equal(error.data?.reason, "browser_restricted");
+      assert.match(error.message, /blocks extensions.*manually/i);
+      assert.deepEqual(api.calls.filter((c) => c[2] === "pageAction").map((c) => c[3]), [step]);
+      assert.equal(acted, false);
+      assert.equal((await commands.handle(cmd("release", 0))).released, 1);
+    });
+  }
+}
+
+test("Chrome can read and capture the Mozilla editor after approval", async () => {
+  const { commands, tab } = await dashboard(editor, false);
+  assert.equal((await commands.handle(cmd("snapshot", tab.id))).text, "Hello");
+  assert.match((await commands.handle(cmd("screenshot", tab.id))).dataUrl, /^data:image/);
+});
+
+const hostError = (url) => new Error(`Cannot access contents of url "${url}". Extension manifest must request permission to access this host.`);
+
+for (const url of ["https://example.com/?private", "https://chrome.google.com/other?private"]) {
+  test(`a lost grant on ${new URL(url).hostname} calls for normal approval without echoing the URL`, async () => {
+    const { api, commands, tab } = await dashboard(url, false, false);
+    api.scripting.results["pageAction:snapshot"] = () => { throw hostError(url); };
+    await assert.rejects(commands.handle(cmd("snapshot", tab.id)), (e) => {
+      assert.equal(e.reason, "host_permission_required");
+      assert.match(e.message, /allow.*site.*prompt/i);
+      assert.doesNotMatch(e.message, /private|manually/);
+      return true;
+    });
+  });
+}
+
+test("a failed permission lookup does not prove a grant is missing", async () => {
+  const { api, commands, tab } = await dashboard("https://example.com/", false);
+  api.scripting.results["pageAction:snapshot"] = () => { throw hostError(tab.url); };
+  for (const sync of [false, true]) {
+    api.permissions.contains = () => {
+      if (sync) throw new Error("Unavailable");
+      return Promise.reject(new Error("Unavailable"));
+    };
+    await assert.rejects(commands.handle(cmd("snapshot", tab.id)), { reason: "page_access_unknown" });
+  }
+});
+
+for (const first of ["empty", "rejected"]) {
+  test(`a mobile viewport can become ready after the first probe (${first})`, async () => {
+    const { api, commands, tab } = await dashboard("https://example.com/", true);
+    commands.foreground = true;
+    let attempts = 0;
+    api.scripting.results["pageAction:viewport"] = () => {
+      if (++attempts > 1) return { width: 800, height: 600 };
+      if (first === "empty") return null;
+      throw new Error("Frame not ready");
+    };
+    await commands.handle(cmd("click", tab.id, { x: 1, y: 1 }));
+    assert.equal(attempts, 2);
+  });
+}
+
+test("an ambiguous script rejection is not proof of a protected page or missing grant", async () => {
+  for (const [url, firefox, message] of [
+    [editor, false, firefoxError], [editor, true, "Unexpected error"],
+    ["https://addons.mozilla.org.example/", true, firefoxError], ["https://example.com/", false, galleryError],
+  ]) {
+    const { api, commands, tab } = await dashboard(url, firefox);
+    api.scripting.results["pageAction:snapshot"] = () => { throw new Error(message); };
+    await assert.rejects(commands.handle(cmd("snapshot", tab.id)), { reason: "page_access_unknown", message: /unclear/i });
+  }
+});
+
+test("navigation, Stop and a page exception take precedence over store diagnostics", async () => {
+  for (const kind of ["navigation", "stop", "exception"]) {
+    const { api, commands, tab, grant } = await dashboard(editor, true);
+    api.scripting.results["pageAction:snapshot"] = kind === "exception" ? new Error(firefoxError) : () => {
+      if (kind === "stop") grant.value = "g2";
+      else tab.url = "https://example.com/";
+      throw new Error(firefoxError);
+    };
+    await assert.rejects(commands.handle(cmd("snapshot", tab.id)), { reason: kind === "stop" ? "stopped" : "page_changed" });
+  }
+});
+
+test("a tab taken back during Firefox input is no longer shared", async () => {
+  const { api, commands, tab } = await dashboard(editor, true);
+  api.scripting.results["pageAction:input"] = () => {
+    tab.groupId = -1;
+    throw new Error(firefoxError);
+  };
+  await assert.rejects(commands.handle(cmd("click", tab.id, { x: 1, y: 1 })), { reason: "not_shared" });
+});
 
 test("a snapshot of a shared tab takes the tab into the chat's group and reads the page", async () => {
   const { api, groups, commands, published } = await setup();
@@ -266,7 +389,7 @@ test("without the debugger, input and screenshots go through the page", async ()
   const { api, groups, commands } = await setup();
   const captured = [];
   api.tabs.captureTab = async (tabId, opts) => (captured.push([tabId, opts]), "data:image/jpeg;base64,/9j/4AAQSkZJRg==");
-  commands.input = pageInput(api, (tabId, action, params) => commands.script(tabId, action, params));
+  commands.input = pageInput(api);
   api.scripting.results["pageAction:input"] = (p) => ({ ok: true, trusted: false, kind: p.kind, origin: p.expected_origin });
   // The page is 800 CSS pixels wide in a tab 400 pixels wide: laid out wider
   // than the screen, as Firefox for Android does without a viewport tag.

@@ -3,12 +3,12 @@
 // through tabs.captureTab. A page can tell these events from a person's, so
 // a site that checks isTrusted ignores them; the result says so.
 
-export function pageInput(api, script) {
+export function pageInput(api) {
   return {
     trusted: false,
     act: (tabId, action, p, expected, guard) => {
       guard?.();
-      return script(tabId, "input", { ...p, kind: action, expected_origin: expected?.origin });
+      return expected.page("input", { ...p, kind: action });
     },
     // One image pixel per CSS pixel of the page, as with the debugger.
     // captureTab renders the tab's own size in CSS pixels times its scale,
