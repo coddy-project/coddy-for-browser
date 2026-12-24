@@ -65,6 +65,7 @@ export class Debugger {
           reason: "page_changed",
         });
       expected.loaderId ||= frameTree.frame.loaderId;
+      if (method === "Input.insertText" || method === "Input.dispatchKeyEvent") await expected.checkFocus?.();
     }
     return this.api.debugger.sendCommand({ tabId }, method, params);
   }

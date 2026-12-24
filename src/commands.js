@@ -67,7 +67,7 @@ export class Commands {
 
   async script(tabId, action, params) {
     const [r] = await this.api.scripting.executeScript({ target: { tabId }, func: pageAction, args: [action, params] });
-    if (!r || r.error || r.result === undefined)
+    if (!r || r.error || r.result == null)
       throw failure("page_changed", r?.error?.message || "The page did not answer; take a new snapshot");
     return r.result;
   }
@@ -297,13 +297,21 @@ export class Commands {
         const points = [];
         if (Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y))) points.push({ x: Number(p.x), y: Number(p.y) });
         if (cmd.action === "drag") points.push({ x: Number(p.to_x), y: Number(p.to_y) });
-        const hit = await page("hit", { points, focus: cmd.action === "type" || cmd.action === "press" });
-        if (hit?.crossOrigin)
-          throw failure("cross_origin_frame", "The point is inside a frame of another website; open its address in a tab of its own");
-        check();
+        const guardHit = async (points, focus, ref) => {
+          const hit = await page("hit", { points, focus, ref });
+          if (hit?.crossOrigin)
+            throw failure("cross_origin_frame", "The frame is inaccessible or transformed; open its address in a tab of its own");
+          check();
+        };
+        await guardHit(points, cmd.action === "type" || cmd.action === "press", p.ref);
         if (cmd.action === "type" && p.ref) {
           // A click puts the caret where a person would put it.
           await this.input.act(tab.id, "click", { x: p.x, y: p.y }, expected, check);
+        }
+        if (cmd.action === "type") {
+          // A click or a clear-field shortcut can move focus to another site.
+          expected.checkFocus = () => guardHit([], true);
+          if (p.ref && !this.input.trusted) await expected.checkFocus();
         }
         result = await this.input.act(tab.id, cmd.action, p, expected, check);
         break;

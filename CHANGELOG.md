@@ -4,6 +4,14 @@ Every version that reaches people has a section here, under its number: the rele
 changed" and addons.mozilla.org as the version's release notes. A pull request that changes the extension adds its
 lines under the version it raises `package.json` to.
 
+## 0.2.1
+
+- A snapshot of a page reads its same-origin frames up to ten levels deep: their text and element references appear
+  inside the page's snapshot, and clicking, hovering, typing and file uploads reach elements inside them.
+- Positions in frames use the coordinates of the whole viewport, so clicks land where they are seen.
+- A frame of another origin or a sandboxed frame with an opaque origin is marked as inaccessible and read as nothing;
+  open its website in a tab of its own and allow it when the extension asks, if Coddy should work with it.
+
 ## 0.2.0
 
 - Experimental Safari build for macOS, iPhone and iPad. It needs a Coddy server that accepts Safari extensions.

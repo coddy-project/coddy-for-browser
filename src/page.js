@@ -10,9 +10,80 @@ export function pageAction(action, params) {
     const style = getComputedStyle(e);
     return style.visibility !== "hidden" && style.display !== "none";
   };
+  // Constructors belong to the element's own window, not the top page.
+  const isInput = (e) => !!e && e instanceof e.ownerDocument.defaultView.HTMLInputElement;
+  const isTextarea = (e) => !!e && e instanceof e.ownerDocument.defaultView.HTMLTextAreaElement;
+  const maxDepth = 10;
+  const childDocument = (frame) => {
+    try {
+      const doc = frame.contentDocument;
+      // The effective origin covers inherited about:blank and srcdoc, but
+      // excludes sandboxed documents even when their URL looks local.
+      return doc?.defaultView?.origin === params.expected_origin ? doc : null;
+    } catch (error) {
+      if (error.name !== "SecurityError") throw error;
+      return null;
+    }
+  };
+  // Bounding rectangles only invert positive, axis-aligned scaling and
+  // translation. Never guess which nested origin a transformed point hits.
+  const axisAligned = (frame) => {
+    for (let e = frame; e; e = e.assignedSlot || e.parentElement || e.getRootNode().host) {
+      const style = getComputedStyle(e);
+      if (style.rotate !== "none" || style.perspective !== "none" || style.offsetPath !== "none") return false;
+      if (style.scale !== "none" && style.scale.split(" ").some((v) => !(parseFloat(v) > 0))) return false;
+      if (style.transform !== "none") {
+        const m = new DOMMatrixReadOnly(style.transform);
+        if (!m.is2D || m.a <= 0 || m.d <= 0 || m.b || m.c) return false;
+      }
+    }
+    return true;
+  };
+  const accessibleChild = (e, depth) => depth < maxDepth && axisAligned(e) && childDocument(e);
+  const frameBox = (frame) => {
+    const r = frame.getBoundingClientRect();
+    const sx = r.width / frame.offsetWidth || 1;
+    const sy = r.height / frame.offsetHeight || 1;
+    const style = getComputedStyle(frame);
+    return {
+      x: r.left + (frame.clientLeft + parseFloat(style.paddingLeft)) * sx,
+      y: r.top + (frame.clientTop + parseFloat(style.paddingTop)) * sy,
+      sx, sy,
+    };
+  };
+  // Rebuild the chain after scrolling. A node in a replaced document can
+  // still be connected to that document, but no longer belongs to this tab.
+  const framesOf = (e) => {
+    const frames = [];
+    for (let doc = e.ownerDocument; doc !== document;) {
+      const frame = doc.defaultView?.frameElement;
+      if (!frame?.isConnected || childDocument(frame) !== doc || frames.length >= maxDepth)
+        throw new Error("The frame changed; take a new snapshot");
+      frames.push(frame);
+      doc = frame.ownerDocument;
+    }
+    return frames;
+  };
+  const center = (e) => {
+    const r = e.getBoundingClientRect();
+    let x = r.x + r.width / 2;
+    let y = r.y + r.height / 2;
+    let view = e.ownerDocument.defaultView;
+    let offscreen = false;
+    for (const frame of framesOf(e)) {
+      if (x < 0 || y < 0 || x >= view.innerWidth || y >= view.innerHeight) offscreen = true;
+      const box = frameBox(frame);
+      x = box.x + x * box.sx;
+      y = box.y + y * box.sy;
+      view = frame.ownerDocument.defaultView;
+    }
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) offscreen = true;
+    return { x: Math.round(x), y: Math.round(y), ...(offscreen ? { offscreen } : {}) };
+  };
   const element = () => {
     const e = state.refs.get(params.ref);
-    if (!e || !e.isConnected) throw new Error("The element is gone; take a new snapshot");
+    if (!e?.isConnected) throw new Error("The element is gone; take a new snapshot");
+    framesOf(e);
     return e;
   };
   const viewport = () => ({ width: innerWidth, height: innerHeight, scale: devicePixelRatio });
@@ -31,10 +102,11 @@ export function pageAction(action, params) {
     // getRandomValues is available on plain HTTP pages too.
     state.nonce = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, "0");
     const items = [];
+    let text = (document.body?.innerText || "").slice(0, 20000);
     const selector =
       'a[href],button,input,textarea,select,summary,[role],[contenteditable=""],[contenteditable="true"],[tabindex]:not([tabindex="-1"])';
     const secret = (e) =>
-      e instanceof HTMLInputElement &&
+      isInput(e) &&
       (e.type === "password" || e.type === "hidden" || /one-time-code|cc-/.test(e.autocomplete || ""));
     const nameOf = (e) =>
       (
@@ -50,30 +122,33 @@ export function pageAction(action, params) {
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, 200);
-    const walk = (root) => {
+    const walk = (root, depth = 0) => {
       for (const e of root.querySelectorAll("*")) {
         if (items.length >= 500) return;
-        if (e.shadowRoot) walk(e.shadowRoot);
+        if (e.shadowRoot) walk(e.shadowRoot, depth);
+        if (items.length >= 500) return;
+        if (/^(iframe|frame)$/.test(e.localName)) {
+          if (!visible(e) || !e.clientWidth || !e.clientHeight) continue;
+          const doc = accessibleChild(e, depth);
+          items.push({ tag: e.localName, name: nameOf(e), ...center(e), inaccessible: !doc });
+          if (doc) {
+            if (text.length < 20000) text += ("\n" + (doc.body?.innerText || "")).slice(0, 20000 - text.length);
+            walk(doc, depth + 1);
+          }
+          continue;
+        }
         if (!e.matches(selector) || !visible(e)) continue;
         const ref = `${state.nonce}:${items.length + 1}`;
         state.refs.set(ref, e);
-        const rect = e.getBoundingClientRect();
-        const item = {
-          ref,
-          tag: e.tagName.toLowerCase(),
-          name: nameOf(e),
-          x: Math.round(rect.x + rect.width / 2),
-          y: Math.round(rect.y + rect.height / 2),
-        };
+        const item = { ref, tag: e.tagName.toLowerCase(), name: nameOf(e), ...center(e) };
         const role = e.getAttribute("role");
         if (role) item.role = role;
         if (e.type && typeof e.type === "string" && e.tagName !== "BUTTON") item.type = e.type;
-        if (e instanceof HTMLAnchorElement) item.href = e.href.slice(0, 500);
+        if (e instanceof e.ownerDocument.defaultView.HTMLAnchorElement) item.href = e.href.slice(0, 500);
         if (!secret(e) && typeof e.value === "string" && e.value) item.value = e.value.slice(0, 200);
         if (secret(e) && e.value) item.value = "(hidden)";
         if (e.checked) item.checked = true;
         if (e.disabled) item.disabled = true;
-        if (rect.bottom < 0 || rect.top > innerHeight || rect.right < 0 || rect.left > innerWidth) item.offscreen = true;
         items.push(item);
       }
     };
@@ -81,7 +156,7 @@ export function pageAction(action, params) {
     return {
       url: location.href,
       title: document.title,
-      text: (document.body?.innerText || "").slice(0, 20000),
+      text,
       elements: items,
       viewport: viewport(),
     };
@@ -91,8 +166,7 @@ export function pageAction(action, params) {
     const e = element();
     e.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
     if (params.focus) e.focus();
-    const r = e.getBoundingClientRect();
-    return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };
+    return center(e);
   }
 
   // deepAt is the element at a viewport point, inside same-origin frames;
@@ -102,40 +176,41 @@ export function pageAction(action, params) {
     let doc = document;
     let px = x;
     let py = y;
-    for (let depth = 0; depth < 10; depth++) {
-      const e = doc.elementFromPoint(px, py);
-      if (!e) return { element: null };
-      if (/^(IFRAME|FRAME|OBJECT|EMBED)$/.test(e.tagName)) {
-        let inner = null;
-        try {
-          inner = e.contentDocument;
-        } catch {}
-        if (!inner) return { element: e, crossOrigin: true };
-        const r = e.getBoundingClientRect();
-        px -= r.left + (e.clientLeft || 0);
-        py -= r.top + (e.clientTop || 0);
-        doc = inner;
-        continue;
+    for (let depth = 0; ; depth++) {
+      let e = doc.elementFromPoint(px, py);
+      while (e?.shadowRoot?.elementFromPoint) {
+        const inner = e.shadowRoot.elementFromPoint(px, py);
+        if (!inner || inner === e) break;
+        e = inner;
       }
-      return { element: e };
+      if (!e || !/^(iframe|frame|object|embed)$/.test(e.localName)) return { element: e };
+      const inner = accessibleChild(e, depth);
+      if (!inner) return { element: e, crossOrigin: true };
+      const box = frameBox(e);
+      px = (px - box.x) / box.sx;
+      py = (py - box.y) / box.sy;
+      doc = inner;
     }
-    return { element: null };
   };
   const focusedDeep = () => {
     let e = document.activeElement;
-    for (let depth = 0; depth < 10 && e && /^(IFRAME|FRAME)$/.test(e.tagName); depth++) {
-      let inner = null;
-      try {
-        inner = e.contentDocument;
-      } catch {}
+    for (let depth = 0; ; depth++) {
+      while (e?.shadowRoot?.activeElement) e = e.shadowRoot.activeElement;
+      if (!e || !/^(iframe|frame)$/.test(e.localName)) return { element: e };
+      const inner = accessibleChild(e, depth);
       if (!inner) return { element: e, crossOrigin: true };
       e = inner.activeElement;
     }
-    return { element: e };
   };
 
   if (action === "hit") {
-    for (const p of params.points || []) if (deepAt(p.x, p.y).crossOrigin) return { crossOrigin: true };
+    const target = params.ref && element();
+    for (const p of params.points || []) {
+      const hit = deepAt(p.x, p.y);
+      if (hit.crossOrigin) return { crossOrigin: true };
+      if (target && p === params.points[0] && target.ownerDocument !== document && !target.contains(hit.element))
+        throw new Error("The frame target is covered or clipped; take a new snapshot");
+    }
     if (params.focus && focusedDeep().crossOrigin) return { crossOrigin: true };
     return { crossOrigin: false };
   }
@@ -145,7 +220,14 @@ export function pageAction(action, params) {
   // them from a person's (isTrusted is false), and some sites ignore them.
   if (action === "input") {
     const kind = params.kind;
-    const opts = (x, y, extra = {}) => ({ bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, ...extra });
+    const opts = (e, x, y, extra = {}) => {
+      for (const frame of framesOf(e).reverse()) {
+        const box = frameBox(frame);
+        x = (x - box.x) / box.sx;
+        y = (y - box.y) / box.sy;
+      }
+      return { bubbles: true, cancelable: true, composed: true, view: e.ownerDocument.defaultView, clientX: x, clientY: y, ...extra };
+    };
     const at = (x, y) => {
       const hit = deepAt(x, y);
       if (hit.crossOrigin) throw new Error("The point is inside a frame of another website; open its address in a tab of its own");
@@ -154,9 +236,9 @@ export function pageAction(action, params) {
     };
     const pointer = (e, type, x, y, extra) => {
       const P = globalThis.PointerEvent || MouseEvent;
-      e.dispatchEvent(new P(type, opts(x, y, { pointerId: 1, pointerType: "mouse", isPrimary: true, ...extra })));
+      e.dispatchEvent(new P(type, opts(e, x, y, { pointerId: 1, pointerType: "mouse", isPrimary: true, ...extra })));
     };
-    const mouse = (e, type, x, y, extra) => e.dispatchEvent(new MouseEvent(type, opts(x, y, extra)));
+    const mouse = (e, type, x, y, extra) => e.dispatchEvent(new MouseEvent(type, opts(e, x, y, extra)));
     const move = (e, x, y, buttons = 0) => {
       pointer(e, "pointerover", x, y, { buttons });
       // enter events do not bubble: the target and each ancestor get one.
@@ -169,14 +251,14 @@ export function pageAction(action, params) {
       mouse(e, "mousemove", x, y, { buttons });
     };
     const editable = (e) =>
-      e && (e.isContentEditable || e instanceof HTMLTextAreaElement || (e instanceof HTMLInputElement && !/^(checkbox|radio|button|submit|reset|file|image|range|color)$/.test(e.type)));
+      e && (e.isContentEditable || isTextarea(e) || (isInput(e) && !/^(checkbox|radio|button|submit|reset|file|image|range|color)$/.test(e.type)));
     const insert = (target, text) => {
       if (!text) return;
       target?.focus?.();
       // execCommand keeps the page's undo history and fires the input events
       // an editor listens to; a field it cannot reach gets the value set.
-      if (document.execCommand("insertText", false, text)) return;
-      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+      if ((target?.ownerDocument || document).execCommand("insertText", false, text)) return;
+      if (isInput(target) || isTextarea(target)) {
         const start = target.selectionStart ?? target.value.length;
         const end = target.selectionEnd ?? target.value.length;
         target.setRangeText(text, start, end, "end");
@@ -210,9 +292,10 @@ export function pageAction(action, params) {
       const { element, crossOrigin } = focusedDeep();
       if (crossOrigin) throw new Error("The focus is inside a frame of another website");
       if (params.clear) {
-        if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) element.select();
-        else document.execCommand("selectAll");
-        if (!document.execCommand("delete") && (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)) {
+        const doc = element?.ownerDocument || document;
+        if (isInput(element) || isTextarea(element)) element.select();
+        else doc.execCommand("selectAll");
+        if (!doc.execCommand("delete") && (isInput(element) || isTextarea(element))) {
           element.value = "";
           element.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "deleteContentBackward" }));
         }
@@ -238,6 +321,7 @@ export function pageAction(action, params) {
       const { element, crossOrigin } = focusedDeep();
       if (crossOrigin) throw new Error("The focus is inside a frame of another website");
       const target = element || document.body;
+      const doc = target.ownerDocument;
       const ev = (type) => target.dispatchEvent(new KeyboardEvent(type, { key, code, bubbles: true, cancelable: true, composed: true, ...mods }));
       const go = ev("keydown");
       const shortcut = mods.ctrlKey || mods.metaKey || mods.altKey;
@@ -245,21 +329,30 @@ export function pageAction(action, params) {
       // A dispatched key does nothing by itself; what a person's key would do
       // is done here, unless the page cancelled the key.
       if (go) {
-        if (char && shortcut && (mods.ctrlKey || mods.metaKey) && name.toLowerCase() === "a") document.execCommand("selectAll");
+        if (char && shortcut && (mods.ctrlKey || mods.metaKey) && name.toLowerCase() === "a") doc.execCommand("selectAll");
         else if ((char || name === "Space") && !shortcut && editable(target)) insert(target, key);
-        else if (name === "Space" && target instanceof HTMLElement && /^(BUTTON|SUMMARY)$/.test(target.tagName)) target.click();
-        else if (name === "Backspace" && editable(target)) document.execCommand("delete");
-        else if (name === "Delete" && editable(target)) document.execCommand("forwardDelete");
+        else if (name === "Space" && target instanceof target.ownerDocument.defaultView.HTMLElement && /^(BUTTON|SUMMARY)$/.test(target.tagName)) target.click();
+        else if (name === "Backspace" && editable(target)) doc.execCommand("delete");
+        else if (name === "Delete" && editable(target)) doc.execCommand("forwardDelete");
         else if (name === "Enter") {
-          if (target instanceof HTMLTextAreaElement || target?.isContentEditable) insert(target, "\n");
-          else if (target instanceof HTMLInputElement && target.form) target.form.requestSubmit();
-          else if (target instanceof HTMLElement && /^(A|BUTTON|SUMMARY)$/.test(target.tagName)) target.click();
+          if (isTextarea(target) || target?.isContentEditable) insert(target, "\n");
+          else if (isInput(target) && target.form) target.form.requestSubmit();
+          else if (target instanceof target.ownerDocument.defaultView.HTMLElement && /^(A|BUTTON|SUMMARY)$/.test(target.tagName)) target.click();
         } else if (name === "Tab") {
-          const focusable = [...document.querySelectorAll('a[href],button,input,textarea,select,summary,[contenteditable="true"],[tabindex]:not([tabindex="-1"])')].filter(
-            (e) => !e.disabled && visible(e),
-          );
+          const focusable = [];
+          const collect = (root, depth) => {
+            for (const e of root.querySelectorAll('iframe,frame,a[href],button,input,textarea,select,summary,[contenteditable="true"],[tabindex]')) {
+              if (e.disabled || e.getAttribute("tabindex") === "-1" || !visible(e)) continue;
+              if (/^(iframe|frame)$/.test(e.localName)) {
+                const child = accessibleChild(e, depth);
+                if (child) collect(child, depth + 1);
+              } else focusable.push(e);
+            }
+          };
+          collect(document, 0);
           const i = focusable.indexOf(target);
           const next = focusable[(i + (mods.shiftKey ? -1 : 1) + focusable.length) % focusable.length];
+          if (next && next.ownerDocument !== doc) next.ownerDocument.defaultView.focus();
           next?.focus();
         }
       }
@@ -270,18 +363,20 @@ export function pageAction(action, params) {
       const dx = Number(params.dx) || 0;
       const dy = Number(params.dy) || 0;
       let e = at(params.x, params.y);
-      e.dispatchEvent(new WheelEvent("wheel", opts(params.x, params.y, { deltaX: dx, deltaY: dy, deltaMode: 0 })));
-      // The nearest box that can still scroll that way takes it, else the page.
-      for (; e && e !== document.documentElement; e = e.parentElement) {
+      e.dispatchEvent(new WheelEvent("wheel", opts(e, params.x, params.y, { deltaX: dx, deltaY: dy, deltaMode: 0 })));
+      // Chain through frame boundaries when a scroller reaches its edge.
+      while (e) {
+        const doc = e.ownerDocument;
         const style = getComputedStyle(e);
-        const canY = /(auto|scroll)/.test(style.overflowY) && e.scrollHeight > e.clientHeight;
-        const canX = /(auto|scroll)/.test(style.overflowX) && e.scrollWidth > e.clientWidth;
-        if ((dy && canY) || (dx && canX)) {
-          e.scrollBy({ left: dx, top: dy, behavior: "instant" });
-          return { ok: true, trusted: false };
-        }
+        const root = e === doc.scrollingElement;
+        const left = e.scrollLeft;
+        const top = e.scrollTop;
+        const x = root || /(auto|scroll)/.test(style.overflowX) ? dx : 0;
+        const y = root || /(auto|scroll)/.test(style.overflowY) ? dy : 0;
+        if (x || y) e.scrollBy({ left: x, top: y, behavior: "instant" });
+        if (left !== e.scrollLeft || top !== e.scrollTop) break;
+        e = e.parentElement || e.getRootNode().host || doc.defaultView.frameElement;
       }
-      window.scrollBy({ left: dx, top: dy, behavior: "instant" });
       return { ok: true, trusted: false };
     }
     if (kind === "drag") {
@@ -290,7 +385,7 @@ export function pageAction(action, params) {
       move(from, params.x, params.y);
       pointer(from, "pointerdown", params.x, params.y, { button: 0, buttons: 1 });
       mouse(from, "mousedown", params.x, params.y, { button: 0, buttons: 1 });
-      const dragging = from.draggable && from.dispatchEvent(new DragEvent("dragstart", opts(params.x, params.y, { dataTransfer: transfer })));
+      const dragging = from.draggable && from.dispatchEvent(new DragEvent("dragstart", opts(from, params.x, params.y, { dataTransfer: transfer })));
       let over = from;
       const steps = 8;
       for (let i = 1; i <= steps; i++) {
@@ -299,11 +394,11 @@ export function pageAction(action, params) {
         over = at(x, y);
         pointer(over, "pointermove", x, y, { buttons: 1 });
         mouse(over, "mousemove", x, y, { buttons: 1 });
-        if (dragging) over.dispatchEvent(new DragEvent("dragover", opts(x, y, { dataTransfer: transfer })));
+        if (dragging) over.dispatchEvent(new DragEvent("dragover", opts(over, x, y, { dataTransfer: transfer })));
       }
       if (dragging) {
-        over.dispatchEvent(new DragEvent("drop", opts(params.to_x, params.to_y, { dataTransfer: transfer })));
-        from.dispatchEvent(new DragEvent("dragend", opts(params.to_x, params.to_y, { dataTransfer: transfer })));
+        over.dispatchEvent(new DragEvent("drop", opts(over, params.to_x, params.to_y, { dataTransfer: transfer })));
+        from.dispatchEvent(new DragEvent("dragend", opts(from, params.to_x, params.to_y, { dataTransfer: transfer })));
       }
       pointer(over, "pointerup", params.to_x, params.to_y, { button: 0 });
       mouse(over, "mouseup", params.to_x, params.to_y, { button: 0 });
@@ -314,7 +409,7 @@ export function pageAction(action, params) {
 
   if (action === "upload_file") {
     const e = element();
-    if (!(e instanceof HTMLInputElement) || e.type !== "file")
+    if (!isInput(e) || e.type !== "file")
       throw new Error("upload_file needs the ref of a file input from snapshot");
     const bytes = Uint8Array.from(atob(params.base64), (c) => c.charCodeAt(0));
     const transfer = new DataTransfer();
