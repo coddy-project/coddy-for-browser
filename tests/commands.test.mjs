@@ -273,6 +273,36 @@ test("files move through the listener's one-time tickets with the key", async ()
   await assert.rejects(commands.handle(cmd("upload_file", tab.id, { ref: "n:1", transfer_id: "../x" })));
 });
 
+test("uploads pass only the MIME type of the final filename extension to the page", async () => {
+  const { api, groups, commands } = await setup();
+  const tab = await groups.open("https://example.com/", chat);
+  const upload = api.scripting.results["pageAction:upload_file"];
+  for (const [filename, type] of [
+    ["icon.v2.PnG", "image/png"],
+    [".png", "image/png"],
+    ["photo.jpg", "image/jpeg"],
+    ["photo.JPEG", "image/jpeg"],
+    ["photo.webp", "image/webp"],
+    ["animation.gif", "image/gif"],
+    ["report.pdf", "application/pdf"],
+    ["notes.txt", "text/plain"],
+    ["icon.png.unknown", ""],
+    ["png", ""],
+    ["file.", ""],
+    ["file.constructor", ""],
+    ["file.__proto__", ""],
+    [undefined, ""],
+  ]) {
+    api.scripting.results["pageAction:upload_file"] = (p) => {
+      assert.equal(p.mimeType, type, filename);
+      return upload(p);
+    };
+    const params = { ref: "n:1", transfer_id: "a".repeat(48), filename, mimeType: "text/html" };
+    const result = await commands.handle(cmd("upload_file", tab.id, params));
+    assert.equal(result.filename, filename ?? "file");
+  }
+});
+
 test("a file transfer the browser would block fails before any request", async () => {
   const { groups, commands, fetches } = await setup({ access: async (origin) => origin !== "http://127.0.0.1:12348" });
   const tab = await groups.open("https://example.com/", chat);

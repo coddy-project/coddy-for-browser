@@ -413,7 +413,7 @@ export function pageAction(action, params) {
       throw new Error("upload_file needs the ref of a file input from snapshot");
     const bytes = Uint8Array.from(atob(params.base64), (c) => c.charCodeAt(0));
     const transfer = new DataTransfer();
-    transfer.items.add(new File([bytes], params.filename));
+    transfer.items.add(new File([bytes], params.filename, { type: params.mimeType }));
     e.files = transfer.files;
     e.dispatchEvent(new Event("input", { bubbles: true }));
     e.dispatchEvent(new Event("change", { bubbles: true }));

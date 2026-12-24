@@ -9,6 +9,11 @@ lines under the version it raises `package.json` to.
 - Coddy now tells you when Chrome or Firefox blocks extensions on a store dashboard and you need to edit the listing
   manually. It also distinguishes a missing site permission from a failure it cannot explain.
 
+## 0.2.2
+
+- Sites that check the file type on upload now receive a MIME type for PNG, JPEG, WebP, GIF, PDF and TXT files.
+  The extension uses the last filename extension and leaves the type empty for other files.
+
 ## 0.2.1
 
 - A snapshot of a page reads its same-origin frames up to ten levels deep: their text and element references appear

@@ -28,6 +28,25 @@ export const ACTIONS = [
 
 export const MAX_FILE_BYTES = 32 * 1024 * 1024;
 
+// The transfer ticket carries opaque bytes. The suffix is a hint for the
+// page's File object, not a check of the contents.
+const uploadTypes = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  gif: "image/gif",
+  pdf: "application/pdf",
+  txt: "text/plain",
+};
+
+function uploadType(filename) {
+  const dot = filename.lastIndexOf(".");
+  if (dot === -1) return "";
+  const suffix = filename.slice(dot + 1).toLowerCase();
+  return Object.hasOwn(uploadTypes, suffix) ? uploadTypes[suffix] : "";
+}
+
 // chatOf reads the chat a command is for. A chat of another Coddy process
 // names its node; the side panel shows the node next to the chat's title
 // (groups.chatTitle), so the user sees where the chat working in a tab runs.
@@ -352,7 +371,8 @@ export class Commands {
         const bytes = new Uint8Array(await response.arrayBuffer());
         if (bytes.length > MAX_FILE_BYTES) throw failure("too_large", "The file exceeds 32 MiB");
         check();
-        result = await page("upload_file", { ref: p.ref, filename: String(p.filename || "file"), base64: toBase64(bytes) });
+        const filename = String(p.filename || "file");
+        result = await page("upload_file", { ref: p.ref, filename, mimeType: uploadType(filename), base64: toBase64(bytes) });
         break;
       }
       case "download_file": {
