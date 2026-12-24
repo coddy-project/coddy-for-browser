@@ -4,6 +4,7 @@
 // website.
 
 import { siteOf, fileURL, serverURL } from "./policy.js";
+import { scriptFailure } from "./access.js";
 import { failure } from "./rpc.js";
 import { pageAction } from "./page.js";
 import { indicator } from "./indicator.js";
@@ -65,8 +66,21 @@ export class Commands {
       throw failure("transfer_failed", "The browser does not let the extension reach the Coddy server; save the server address again in the extension's settings");
   }
 
-  async script(tabId, action, params) {
-    const [r] = await this.api.scripting.executeScript({ target: { tabId }, func: pageAction, args: [action, params] });
+  async script(tabId, action, params, verify, probing = false) {
+    let results;
+    try {
+      results = await this.api.scripting.executeScript({ target: { tabId }, func: pageAction, args: [action, params] });
+    } catch (error) {
+      const denied = await scriptFailure(this.api, params.expected_origin, error);
+      await verify();
+      if (probing && denied.reason === "page_access_unknown") return null;
+      throw denied;
+    }
+    const [r] = results;
+    if (probing && !r?.error && r?.result == null) {
+      await verify();
+      return null;
+    }
     if (!r || r.error || r.result == null)
       throw failure("page_changed", r?.error?.message || "The page did not answer; take a new snapshot");
     return r.result;
@@ -137,7 +151,7 @@ export class Commands {
     // Use the page for same-origin steps, never retry an attempted step.
     if (this.foreground && this.api.runtime?.getURL?.("").startsWith("chrome-extension://")) {
       check();
-      if (await this.script(tab.id, "history", { direction, expected_origin: origin })) return;
+      if (await expected.page("history", { direction })) return;
       check();
       await stillOurs();
     }
@@ -224,8 +238,16 @@ export class Commands {
     tab = await stillOurs();
     await this.groups.setWorking(session, true);
     if (cmd.action !== "close_tab") await this.mark(tab.id, true, session);
-    const expected = { origin };
-    const page = (action, params = {}) => this.script(tab.id, action, { ...params, expected_origin: origin });
+    const verify = async () => {
+      const now = await this.api.tabs.get(tab.id).catch(() => null);
+      check();
+      if (!now || this.groups.ownerOf(now) !== session.id)
+        throw failure("not_shared", "The tab is closed or no longer shared with this chat");
+      if (now.url !== tab.url || now.status === "loading" || now.pendingUrl)
+        throw failure("page_changed", "The page changed during the action; take a new snapshot");
+    };
+    const page = (action, params = {}) => this.script(tab.id, action, { ...params, expected_origin: origin }, verify);
+    const expected = { origin, page };
     // front brings the tab forward where only the tab in front has a size
     // and a picture (Firefox for Android), and waits until the page has one:
     // input at a point and a screenshot need it.
@@ -233,7 +255,10 @@ export class Commands {
       if (!this.foreground) return;
       if (!(await this.api.tabs.get(tab.id)).active) await this.api.tabs.update(tab.id, { active: true });
       for (let i = 0; i < 30; i++) {
-        if ((await page("viewport").catch(() => null))?.width > 0) return;
+        check();
+        // Retry layout probes only. The final probe must report any failure.
+        const view = await this.script(tab.id, "viewport", { expected_origin: origin }, verify, i < 29);
+        if (view?.width > 0) return;
         await new Promise((r) => setTimeout(r, 100));
       }
     };

@@ -7,6 +7,7 @@
 // approvals (approvals.js); the browser's grant only follows them.
 
 import { accessPatterns } from "./policy.js";
+import { failure } from "./rpc.js";
 
 // EVERY_SITE is what the switch for every website asks the browser for.
 export const EVERY_SITE = ["http://*/*", "https://*/*"];
@@ -44,5 +45,33 @@ export async function requestAccess(api, patterns) {
 // hasAccess says whether the browser lets the extension into origin.
 export async function hasAccess(api, origin) {
   if (!asksForSites(api)) return true;
-  return api.permissions.contains({ origins: browserPatterns(api, accessPatterns(origin)) }).catch(() => false);
+  return (await siteGrant(api, origin)) === true;
+}
+
+// A failed lookup must deny access, but does not prove a grant is missing.
+async function siteGrant(api, origin) {
+  try {
+    return await api.permissions.contains({ origins: browserPatterns(api, accessPatterns(origin)) });
+  } catch {
+    return null;
+  }
+}
+
+// Diagnose only a rejected injection, never a URL alone or an exception
+// returned by the page. Browser messages can contain the full private URL.
+export async function scriptFailure(api, origin, error) {
+  const extension = api.runtime.getURL("");
+  const message = error?.message || "";
+  const chromeStore = extension.startsWith("chrome-extension://") &&
+    (origin === "https://chrome.google.com" || origin === "https://chromewebstore.google.com");
+  const firefoxStore = extension.startsWith("moz-extension://") && origin === "https://addons.mozilla.org" &&
+    api.runtime.getManifest().permissions.includes("<all_urls>");
+  const missingHost = /^Missing host permission for the tab\.?$/i.test(message);
+  if ((chromeStore && /^The extensions gallery cannot be scripted\.?$/i.test(message)) || (firefoxStore && missingHost))
+    return failure("browser_restricted", "This browser blocks extensions on this page. The user must finish the task manually in the store dashboard.");
+
+  const permissionError = missingHost || /must request permission to access this host\.?$/i.test(message);
+  if (permissionError && asksForSites(api) && (await siteGrant(api, origin)) === false)
+    return failure("host_permission_required", "The extension lacks access to this site. Ask the user to allow this site in Coddy and accept the browser prompt.");
+  return failure("page_access_unknown", "The browser could not run the extension on this page. The cause is unclear. Ask the user to check the tab and its site access.");
 }

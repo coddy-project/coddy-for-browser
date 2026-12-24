@@ -4,6 +4,11 @@ Every version that reaches people has a section here, under its number: the rele
 changed" and addons.mozilla.org as the version's release notes. A pull request that changes the extension adds its
 lines under the version it raises `package.json` to.
 
+## 0.3.0
+
+- Coddy now tells you when Chrome or Firefox blocks extensions on a store dashboard and you need to edit the listing
+  manually. It also distinguishes a missing site permission from a failure it cannot explain.
+
 ## 0.2.1
 
 - A snapshot of a page reads its same-origin frames up to ten levels deep: their text and element references appear

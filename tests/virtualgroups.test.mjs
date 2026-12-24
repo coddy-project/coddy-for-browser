@@ -88,7 +88,7 @@ test("a command on Firefox for Android takes a shared tab into the chat's group 
     publish: async () => {},
     foreground: true,
   });
-  commands.input = pageInput(api, (tabId, action, params) => commands.script(tabId, action, params));
+  commands.input = pageInput(api);
   android.scripting.results["pageAction:snapshot"] = { title: "Example", text: "Hello", elements: [] };
   const tab = android.addTab("https://example.com/", "Example");
   await groups.share(tab.id);
