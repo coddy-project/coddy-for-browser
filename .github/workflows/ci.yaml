@@ -27,12 +27,18 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm test
-      - run: npm run build
+      - run: npm run build -- chrome firefox chrome-mobile
+      - if: vars.BUILD_SAFARI == 'true'
+        run: npm run build -- safari
       - name: The version of package.json is the version of every manifest
+        env:
+          BUILD_SAFARI: ${{ vars.BUILD_SAFARI == 'true' }}
         run: |
           node -e "
             const v = require('./package.json').version;
-            for (const b of ['chrome', 'firefox', 'chrome-mobile', 'safari'])
+            const browsers = ['chrome', 'firefox', 'chrome-mobile'];
+            if (process.env.BUILD_SAFARI === 'true') browsers.push('safari');
+            for (const b of browsers)
               if (require('./dist/' + b + '/manifest.json').version !== v) { console.error(b + ' manifest version'); process.exit(1); }
           "
       # One artifact per browser family holding the built extension itself,
@@ -51,12 +57,14 @@ jobs:
           name: coddy-for-browser-chrome-mobile
           path: dist/chrome-mobile
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: vars.BUILD_SAFARI == 'true'
         with:
           name: coddy-for-browser-safari
           path: dist/safari
 
   safari:
     name: Safari host apps
+    if: vars.BUILD_SAFARI == 'true'
     # Retry on the Intel pool when hosted arm64 runners are saturated.
     runs-on: ${{ github.run_attempt > 1 && 'macos-26-intel' || 'macos-latest' }}
     steps:
@@ -95,7 +103,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: npm run build
+      - run: npm run build -- chrome
       # The tools come from package-lock.json; no install script runs.
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
@@ -124,7 +132,7 @@ jobs:
         id: firefox
         with:
           firefox-version: latest
-      - run: npm run build
+      - run: npm run build -- firefox
       - run: npm ci --ignore-scripts
       - run: npm run e2e:firefox
         env:
@@ -138,7 +146,10 @@ jobs:
     steps:
       - name: Every job passed
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          RESULTS: ${{ needs.build.result }} ${{ needs.e2e-chromium.result }} ${{ needs.e2e-firefox.result }}
+          SAFARI: ${{ needs.safari.result }}
+          EXPECTED_SAFARI: ${{ vars.BUILD_SAFARI == 'true' && 'success' || 'skipped' }}
         run: |
-          echo "$RESULTS"
+          echo "$RESULTS Safari: $SAFARI (expected $EXPECTED_SAFARI)"
+          test "$SAFARI" = "$EXPECTED_SAFARI"
           for r in $RESULTS; do [ "$r" = success ] || exit 1; done

@@ -26,11 +26,11 @@ ${changed}${published}
 | --- | --- |
 | \`${chrome}\` | Chrome, Yandex Browser and other Chromium browsers |
 | \`coddy-for-browser-chrome-mobile-${version}.zip\` | Android Chromium browsers with MV3 extension support, not Google Chrome on phones |
-| \`coddy-for-browser-safari-${version}.zip\` | Safari Web Extension resources for macOS, iOS and iPadOS; not a signed app |
+${env.BUILD_SAFARI === "true" ? `| \`coddy-for-browser-safari-${version}.zip\` | Safari Web Extension resources for macOS, iOS and iPadOS; not a signed app |
 | \`coddy-for-browser-safari-macos-unsigned-${version}.zip\` | Unsigned macOS host app with the Safari extension |
 | \`coddy-for-browser-safari-ios-simulator-${version}.zip\` | iOS Simulator host app, not for physical devices |
 | \`coddy-for-browser-safari-xcode-${version}.zip\` | Xcode project with extension resources for both platforms. Configure signing for your device. |
-| \`${firefox}\` | Firefox 140 and later, Firefox for Android 142 and later; unsigned |
+` : ""}| \`${firefox}\` | Firefox 140 and later, Firefox for Android 142 and later; unsigned |
 
 **Chrome, Yandex Browser, from the package.** Unpack \`${chrome}\` into a folder you keep, open \`chrome://extensions\` (\`browser://extensions\` in Yandex Browser), turn on Developer mode, press Load unpacked and choose the folder.
 

@@ -50,7 +50,7 @@ jobs:
   build:
     name: Build
     # Retry on the Intel pool when hosted arm64 runners are saturated.
-    runs-on: ${{ github.run_attempt > 1 && 'macos-26-intel' || 'macos-latest' }}
+    runs-on: ${{ vars.BUILD_SAFARI != 'true' && 'ubuntu-latest' || github.run_attempt > 1 && 'macos-26-intel' || 'macos-latest' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,9 +65,10 @@ jobs:
           [[ "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "The tag must be X.Y.Z, got $TAG" >&2; exit 1; }
           npm version --no-git-tag-version --allow-same-version "$TAG"
       - run: npm test
-      - run: npm run build
+      - run: npm run build -- chrome firefox chrome-mobile
       # Tags from before Safari support have no archive script.
-      - run: npm run archive:safari --if-present
+      - if: vars.BUILD_SAFARI == 'true'
+        run: npm run archive:safari --if-present
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-packages
@@ -101,6 +102,7 @@ jobs:
           CWS_PUBLISH: ${{ vars.CWS_PUBLISH }}
           AMO_PUBLISH: ${{ vars.AMO_PUBLISH }}
         run: |
+          if [[ -f "dist/coddy-for-browser-safari-xcode-$TAG.zip" ]]; then export BUILD_SAFARI=true; fi
           node scripts/release-notes.mjs "$TAG" > notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/coddy-for-browser-*.zip --clobber

@@ -30,7 +30,10 @@ Yandex Browser - which gets the extension through the DevTools protocol, since b
 screenshots of the extension's pages.
 
 On pull requests and pushes to `main`, [CI](.github/workflows/ci.yaml) runs unit and end-to-end tests
-and uploads four extension packages and three Safari archives.
+and uploads the Chrome, Firefox and Chrome Mobile packages built on Ubuntu. Automatic Safari builds are temporarily
+paused: the Safari resource ZIP and the three Xcode archives are built only while the repository variable
+`BUILD_SAFARI` is `true` (Settings, Secrets and variables, Actions, or `gh variable set BUILD_SAFARI --body true`).
+The local commands above are unchanged.
 
 The screenshots of the README live in `docs/screenshots/`, named `<what>-<theme>-<width>.png`; where a picture has
 both a `dark` and a `light` file, the README shows the one of the reader's colour scheme.
@@ -65,8 +68,12 @@ merge releases nothing. [tag-on-merge.yaml](.github/workflows/tag-on-merge.yaml)
 version: the patch after the newest `X.Y.Z` tag, or the version of `package.json` when that is higher, so a pull request
 raises the minor or major version by editing `package.json`. Then [release.yaml](.github/workflows/release.yaml) builds
 that version into the manifests, attaches the packages to a GitHub release and submits them to the Chrome Web Store and
-addons.mozilla.org where publishing there is switched on; the stores publish the version once their review passes. A
-direct push to `main` releases nothing. **Run workflow** on *Tag release on merge* tags the head of `main` and releases
+addons.mozilla.org where publishing there is switched on; the stores publish the version once their review passes. As
+in CI, the release build carries no Safari packages unless `BUILD_SAFARI` is `true`. A
+direct push to `main` releases nothing. A merge or push whose changes touch only `.github/workflows/**`, `README*.md`,
+`CONTRIBUTING*.md`, `tests/**`, `scripts/release-notes.mjs` or `scripts/security-scan.sh` also skips automatic tagging,
+because it would publish an extension identical to the one already in the stores. Manual releases are unchanged:
+**Run workflow** on *Tag release on merge* tags the head of `main` and releases
 it whatever the variable says, or, with a tag given, releases that tag again.
 
 What changed in a version is its section of [CHANGELOG.md](CHANGELOG.md): the GitHub release shows it as "What

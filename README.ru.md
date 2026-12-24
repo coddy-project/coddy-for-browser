@@ -137,7 +137,10 @@ Firefox.
 
 ZIP-файлы [релиза](https://github.com/coddy-project/coddy-for-browser/releases) называются по схеме ниже. Пакеты
 Chrome и Firefox также могут публиковаться в магазинах после проверки. [CI](https://github.com/coddy-project/coddy-for-browser/actions/workflows/ci.yaml)
-собирает все семь пакетов и сохраняет каждую сборку в артефакте.
+собирает пакеты Chrome, Firefox и Chrome Mobile на Ubuntu и сохраняет каждую сборку в артефакте. Автоматическая сборка
+для Safari временно приостановлена: ZIP с ресурсами Safari и три архива Xcode появляются в прогоне, только пока
+переменная репозитория `BUILD_SAFARI` равна `true`, а в новых релизах пакетов Safari до тех пор нет. Соберите их
+локально на Mac с Xcode, как в разделе [Из исходников](#из-исходников).
 
 | Пакет | Браузеры |
 | --- | --- |
@@ -205,7 +208,8 @@ Chrome и Firefox также могут публиковаться в магаз
 Нужны Safari 17 или новее и обновлённый Coddy с поддержкой `safari-web-extension`. На Mac можно временно загрузить
 `dist/safari` через **Developer -> Add Temporary Extension**.
 
-Для iPhone или iPad распакуйте архив `safari-xcode` из [релиза](#пакеты-для-ручной-установки). На Mac откройте
+Для iPhone или iPad распакуйте архив `safari-xcode` из [релиза](#пакеты-для-ручной-установки). Пока автоматическая
+сборка для Safari приостановлена, соберите его локально командой `npm run archive:safari` на Mac с Xcode. На Mac откройте
 `Coddy for Browser.xcodeproj` в Xcode, настройте подпись приложения и расширения, запустите схему iOS на устройстве.
 Затем включите расширение в настройках Safari. Сборка `safari-ios-simulator` работает только в симуляторе.
 Приложение для macOS не подписано. CI не отправляет приложения в Apple.

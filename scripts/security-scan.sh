@@ -196,7 +196,7 @@ fi
 # --- amo: the validator of addons.mozilla.org over the build of this tree ---
 if want amo; then
   log "amo: web-ext lint over a fresh Firefox build"
-  if ! node scripts/build.mjs >/dev/null; then
+  if ! node scripts/build.mjs firefox >/dev/null; then
     log "amo: the build failed"; status=1
   elif ! node_modules/.bin/web-ext lint --source-dir dist/firefox --output json --no-input \
         > "$OUT/amo.json"; then
