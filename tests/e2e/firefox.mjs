@@ -21,6 +21,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { startMockCoddy } from "./mock-coddy.mjs";
+import { checkUploads } from "./uploads.mjs";
 import { checkFrames } from "./iframes.mjs";
 import { GECKO_ID } from "../../scripts/build.mjs";
 
@@ -190,9 +191,7 @@ try {
   }, picture.dataUrl);
   assert.deepEqual(dimensions, viewport, "one image pixel per CSS pixel");
 
-  const up = coddy.stage(Buffer.from("upload fixture"), true);
-  await coddy.command("upload_file", { ...tab, params: { ref: ref("Upload"), transfer_id: up, filename: "example.txt" } });
-  await page.waitForFunction(() => document.title === "uploaded example.txt");
+  await checkUploads(coddy, page, tab, ref("Upload"));
   const down = coddy.stage(null, false);
   const got = await coddy.command("download_file", { ...tab, params: { url: "/download", transfer_id: down, filename: "d.txt" } });
   assert.equal(got.bytes, 16);

@@ -4,6 +4,11 @@ Every version that reaches people has a section here, under its number: the rele
 changed" and addons.mozilla.org as the version's release notes. A pull request that changes the extension adds its
 lines under the version it raises `package.json` to.
 
+## 0.2.2
+
+- Sites that check the file type on upload now receive a MIME type for PNG, JPEG, WebP, GIF, PDF and TXT files.
+  The extension uses the last filename extension and leaves the type empty for other files.
+
 ## 0.2.1
 
 - A snapshot of a page reads its same-origin frames up to ten levels deep: their text and element references appear
