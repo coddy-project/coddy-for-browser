@@ -37,6 +37,8 @@ jobs:
       # The AMO validator is the web-ext of package-lock.json; no install
       # script runs.
       - run: npm ci --ignore-scripts
+      - name: Check the HTML selector used by the Firefox linter
+        run: node scripts/domutils-compat/check.mjs
       - name: Run trivy, semgrep, zizmor and the AMO validator
         env:
           # zizmor's online audits (known vulnerable actions, impostor
