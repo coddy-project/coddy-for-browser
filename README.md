@@ -133,7 +133,10 @@ replace the unpacked files and reload the extension, or load the new Firefox arc
 
 The [release](https://github.com/coddy-project/coddy-for-browser/releases) ZIPs follow the names below. Chrome and
 Firefox packages may also be published in their stores after review. The [CI workflow](https://github.com/coddy-project/coddy-for-browser/actions/workflows/ci.yaml)
-builds all seven packages and uploads each build as a downloadable artifact.
+builds the Chrome, Firefox and Chrome Mobile packages on Ubuntu and uploads each build as a downloadable artifact.
+Automatic Safari builds are temporarily paused: the Safari resource ZIP and the three Xcode archives appear in a run
+only while the repository variable `BUILD_SAFARI` is `true`, and new releases carry no Safari packages until then.
+Build them locally on a Mac with Xcode as under [From source](#from-source).
 
 | Package | Browsers |
 | --- | --- |
@@ -198,7 +201,8 @@ opens in a tab of its own that closes once it is answered.
 Safari 17 or newer and an updated Coddy with `safari-web-extension` support are required. On a Mac, Safari can load
 `dist/safari` temporarily via **Developer -> Add Temporary Extension**.
 
-For an iPhone or iPad, unpack the `safari-xcode` ZIP from [the release](#packages-for-manual-installation).
+For an iPhone or iPad, unpack the `safari-xcode` ZIP from [the release](#packages-for-manual-installation); while the
+automatic Safari builds are paused, build it locally with `npm run archive:safari` on a Mac with Xcode instead.
 Open `Coddy for Browser.xcodeproj` on a Mac, configure signing for the app and its extension, and run the iOS
 scheme on the device. Enable the extension in Safari settings. The `safari-ios-simulator` build works only in
 Simulator. The macOS app is unsigned. The workflow does not submit either app to Apple.

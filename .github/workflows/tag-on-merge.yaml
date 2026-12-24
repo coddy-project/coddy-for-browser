@@ -25,6 +25,14 @@ name: Tag release on merge
 on:
   push:
     branches: [main]
+    # Do not resubmit identical extensions for CI or documentation changes.
+    paths-ignore:
+      - '.github/workflows/**'
+      - 'README*.md'
+      - 'CONTRIBUTING*.md'
+      - 'scripts/release-notes.mjs'
+      - 'scripts/security-scan.sh'
+      - 'tests/**'
   workflow_dispatch:
     inputs:
       release_tag:
