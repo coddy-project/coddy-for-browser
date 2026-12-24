@@ -21,6 +21,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { startMockCoddy } from "./mock-coddy.mjs";
+import { checkFrames } from "./iframes.mjs";
 import { GECKO_ID } from "../../scripts/build.mjs";
 
 const require = createRequire(import.meta.url);
@@ -199,6 +200,7 @@ try {
 
   await coddy.command("scroll", { ...tab, params: { dy: 800 } });
   await page.waitForFunction(() => scrollY > 0);
+  await checkFrames(coddy, page, tab);
   coddy.notify("browser/turnEnded", { sessionId: "sess_e2e" });
 
   // The side panel - Firefox's sidebar, opened here as a tab - shows the web

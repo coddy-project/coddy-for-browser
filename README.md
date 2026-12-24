@@ -362,6 +362,16 @@ clicks and types (through the debugger in Chrome and Yandex Browser, so the inpu
 the page in Firefox), and attaches screenshots when its model reads images. While Coddy works in a tab, the tab glows
 and shows a Stop button, and the chat's group title starts with an hourglass.
 
+### Frames inside a page
+
+Coddy includes the text and the elements of iframes in the snapshot of a page when the frame and the page share
+the scheme, the host and the port. Nesting up to ten levels deep is supported. For clicking, hovering, typing and
+file uploads, use the references from the snapshot. Coordinates are counted from the top left corner of the tab's
+visible area.
+
+The extension marks as inaccessible the frames of another site, sandboxed frames without an origin of their own and
+frames with rotation, reflection or skew. To work with another site, open it in a separate tab and allow access.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/working-tab-dark-2560.png">
   <img src="docs/screenshots/working-tab-light-2560.png" alt="A tab Coddy works in: the page glows, the Stop button sits at its bottom and the group title starts with an hourglass">

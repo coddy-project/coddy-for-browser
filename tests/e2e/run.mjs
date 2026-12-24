@@ -21,6 +21,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { startMockCoddy } from "./mock-coddy.mjs";
+import { checkFrames } from "./iframes.mjs";
 import { launchChromium } from "./launch.mjs";
 
 const require = createRequire(import.meta.url);
@@ -201,6 +202,7 @@ try {
 
   await coddy.command("scroll", { ...tab, params: { dy: 800 } });
   await waitFor("the scroll", async () => (await page.evaluate(() => scrollY)) > 0);
+  await checkFrames(coddy, page, tab);
 
   // Another chat cannot act in this chat's tab.
   await assert.rejects(

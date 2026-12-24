@@ -1,0 +1,11 @@
+{
+  "name": "coddy-linter-domutils-compat",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "dependencies": {
+    "domhandler": "5.0.3",
+    "domutils-modern": "npm:domutils@4.1.2"
+  }
+}
